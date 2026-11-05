@@ -1,0 +1,9 @@
+# Markdown files
+*.md
+!README.md
+
+# Environment Files
+*.env
+
+# Python Cache
+__pycache__/
