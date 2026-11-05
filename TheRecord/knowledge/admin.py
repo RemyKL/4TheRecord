@@ -1,0 +1,17 @@
+from django.contrib import admin
+
+from .models import CareProfile, KnowledgeSource
+
+
+@admin.register(CareProfile)
+class CareProfileAdmin(admin.ModelAdmin):
+    search_fields = ("display_name",)
+
+
+@admin.register(KnowledgeSource)
+class KnowledgeSourceAdmin(admin.ModelAdmin):
+    list_display = ("title", "care_profile", "updated_at")
+    list_filter = ("care_profile",)
+    search_fields = ("title", "source_reference")
+    readonly_fields = ("updated_at",)
+    list_select_related = ("care_profile",)
