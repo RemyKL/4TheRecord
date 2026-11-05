@@ -18,6 +18,10 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
+from knowledge import views
+
 urlpatterns = [
+    path("", views.home, name="home"),
+    path("upload/", views.upload_document, name="upload_document"),
     path("admin/", admin.site.urls),
 ]
