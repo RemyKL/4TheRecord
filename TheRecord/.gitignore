@@ -7,3 +7,6 @@
 
 # Python Cache
 __pycache__/
+
+# Database Files
+*.sqlite3
