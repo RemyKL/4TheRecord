@@ -1,11 +1,12 @@
 # 4TheRecord
 
 Care information companion for CS 2340. The app implements **US3** profile-scoped retrieval and evidence-validated Gemini
-responses, plus **US2** natural-language questions through a staff conversation page.
+responses, plus **US2** natural-language questions and **US4** visible source citations
+through a staff conversation page.
 
 The existing PDF upload interface is preserved. The conversation page uses temporary
 staff access for synthetic-data testing; caregiver permissions belong to US13.
-Visible citation cards (US4) are next; their snapshots already exist in the backend.
+Replies include numbered citations and expandable extracted-text evidence.
 
 ## Local setup
 
@@ -179,7 +180,7 @@ its configured model; do not enter real patient information. Each question is
 independent. Enhanced conversation history lives only in the page, and a GET
 refresh clears it. With JavaScript disabled, the normal form shows the latest
 result; refreshing that POST may resubmit the question. Failed requests retain
-input for explicit retry. Source citation controls are the next story, US4.
+input for explicit retry. Numbered source links open the evidence behind each supported statement.
 
 Run server tests from `TheRecord/`: `../.venv/bin/python manage.py test`.
 The optional real-browser integration test uses Playwright and a disposable Django
@@ -220,3 +221,32 @@ not stream unvalidated model text. On failure, the sent question stays visible a
 its text returns to the composer only if you have not edited a new draft. Loading
 animation respects reduced-motion preferences. Limits and the independent-question/
 page-only-history explanation are available in “About this chat”.
+
+
+### US4: inspect an answer’s sources
+
+Each supported statement includes numbered source links. Selecting one opens and
+focuses its source card; the card shows its saved title/reference and the exact
+quote used. Expand “Read passage context” to inspect the full retrieved passage.
+Without JavaScript, the link targets the visible source summary; expand that native
+control to read the evidence. Repeated use of one source shares one card within a
+turn, while different turns have independent citation anchors and snapshots.
+
+“Answer generated” describes when the answer was generated, not an appointment or
+source-update date. Evidence is the extracted text used at that time and may be
+outdated. References are plain text; there are no original-PDF downloads or page
+numbers because ingestion does not retain that provenance. No source-detail API,
+extra generation call, or persistent chat history is added.
+
+Missing-evidence and service-failure responses do not invent citations. Conflicting
+records retain their warning and opposing claims; partial replies keep their fixed
+unanswered-parts notice. Source links establish traceability, not clinical accuracy.
+
+Run both optional browser integrations with the existing Playwright setup:
+
+```sh
+RUN_BROWSER_TESTS=1 PLAYWRIGHT_MODULE="$PWD/.cache/browser-tests/node_modules/playwright" \
+  .venv/bin/python TheRecord/manage.py test knowledge.tests.test_chat_browser knowledge.tests.test_citation_browser
+```
+
+Both use disposable databases and mock generation; no live Gemini calls are made.

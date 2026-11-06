@@ -33,6 +33,18 @@
     return article;
   }
 
+  transcript.addEventListener('click', event => {
+    const marker = event.target.closest('a.citation-link');
+    if (!marker) return;
+    const turn = marker.closest('.turn');
+    const summary = document.getElementById(marker.hash.slice(1));
+    if (!summary || !turn?.contains(summary) || !summary.matches('.source-card > summary')) return;
+    event.preventDefault();
+    summary.parentElement.open = true;
+    summary.focus({preventScroll: true});
+    summary.scrollIntoView({block: 'nearest'});
+  });
+
   input.addEventListener('keydown', event => {
     // Enter confirms an IME composition rather than submitting the question.
     if (event.isComposing || event.keyCode === 229) return;
