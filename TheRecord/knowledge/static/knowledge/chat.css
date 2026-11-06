@@ -118,7 +118,7 @@ textarea::placeholder { color: #756553; opacity: 1; }
 .composer:focus-within { outline: 3px solid var(--green); outline-offset: 4px; }
 .composer textarea { border: 0; border-radius: inherit; padding: 16px 80px 20px 16px; min-height: 112px; background: transparent; }
 .composer textarea:focus-visible { outline: none; }
-.composer .send-button { position: absolute; bottom: 12px; right: 12px; min-height: 48px; width: 48px; height: 48px; padding: 12px; gap: 0; border-radius: 50%; box-shadow: none; }
+.composer .send-button { position: absolute; bottom: 12px; right: 12px; min-height: 48px; width: 48px; height: 48px; padding: 12px; gap: 0; border-radius: 10px; box-shadow: none; }
 .composer .send-button:disabled { opacity: 1; background: var(--amber); }
 .send-spinner { display: none; width: 21px; height: 21px; border: 2px solid #99712b; border-top-color: var(--ink); border-right-color: var(--ink); border-radius: 50%; animation: sending .8s linear infinite; }
 .send-button[aria-busy="true"] .send-arrow { display: none; }
