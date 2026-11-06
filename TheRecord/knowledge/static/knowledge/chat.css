@@ -208,3 +208,6 @@ textarea::placeholder { color: #756553; opacity: 1; }
 @media (max-width: 600px) { .evidence-dialog { width: 100vw; border-left: 0; } }
 
 html.sources-panel-open { overflow: hidden; }
+
+.sources-icon { flex: none; }
+.sources-content > .source-card:last-of-type { border-bottom: 0; }
