@@ -9,6 +9,16 @@
   const errors = document.querySelector('#question-errors');
   let pending = false;
 
+  document.querySelector('#keyboard-help').hidden = false;
+  input.addEventListener('keydown', event => {
+    // Enter confirms an IME composition rather than submitting the question.
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      if (!pending && !event.repeat) form.requestSubmit();
+    }
+  });
+
   input.addEventListener('input', () => {
     input.removeAttribute('aria-invalid');
     errors.replaceChildren();
