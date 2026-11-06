@@ -84,3 +84,17 @@ same pre-wrap styling as completed turns. Delayed test replies now use pre-creat
 independent gates rather than a reused asynchronous resolver. Final browser check
 passed after both fixes; Django suite remains 68 passed plus one optional skip,
 with system, JS syntax and diff checks clean.
+
+## Composer polish
+
+Removed the visible keyboard hint while retaining Enter/Shift+Enter handling.
+Send now sits inside the input surface with a small up-arrow SVG; while pending it
+keeps its color and swaps its contents for a circular spinner rather than fading.
+The accessible Send name remains stable. About uses an info symbol and plus/minus
+indicator instead of a browser triangle, retaining native keyboard/no-JS behavior.
+
+Browser regression failed on the old keyboard hint first, then passed with checks
+for nested Send, spinner/arrow visibility before/after requests, reduced-motion
+spinner behavior and keyboard disclosure expansion. All previous browser checks
+remain green; server suite remains 68 passed and one optional skip. Completed and
+pending composer renders were visually inspected, including the mobile reflow check.

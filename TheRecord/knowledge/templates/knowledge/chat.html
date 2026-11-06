@@ -14,16 +14,19 @@
 <form id="question-form" method="post" action="{% url 'profile_chat' profile.pk %}">
     {% csrf_token %}
     <label class="visually-hidden" for="id_question">Your question</label>
-    {{ form.question }}
-    <div id="question-errors">{% for error in form.question.errors %}<p>{{ error }}</p>{% endfor %}</div>
-    <div class="composer-footer">
-        <p id="keyboard-help" hidden>Enter to send · Shift+Enter for a new line</p>
-        <button id="ask-button" type="submit">Send <span aria-hidden="true">↗</span></button>
+    <div class="composer">
+        {{ form.question }}
+        <button id="ask-button" class="send-button" type="submit">
+            <span class="send-label">Send</span>
+            <svg class="send-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="send-spinner" aria-hidden="true"></span>
+        </button>
     </div>
+    <div id="question-errors">{% for error in form.question.errors %}<p>{{ error }}</p>{% endfor %}</div>
     <p id="request-status" class="visually-hidden" role="status" aria-atomic="true"></p>
 </form>
 <details class="chat-about">
-    <summary>About this chat</summary>
+    <summary><span class="about-symbol" aria-hidden="true">i</span>About this chat<span class="about-toggle" aria-hidden="true"></span></summary>
     <p id="question-help">Each question is answered separately using saved records. Up to 2,000 characters. Conversation history is not saved.</p>
     <noscript><p>Refreshing after a submission may ask you to send your question again.</p></noscript>
 </details>

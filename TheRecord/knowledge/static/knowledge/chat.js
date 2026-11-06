@@ -33,7 +33,6 @@
     return article;
   }
 
-  document.querySelector('#keyboard-help').hidden = false;
   input.addEventListener('keydown', event => {
     // Enter confirms an IME composition rather than submitting the question.
     if (event.isComposing || event.keyCode === 229) return;
