@@ -1,0 +1,3 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>4TheRecord — Access</title></head><body><main>
+{% if missing %}<h1>Care profile not found</h1><p>Check the address for this care profile.</p>{% else %}<h1>Staff access required</h1><p>This prototype is available to active staff for synthetic-data testing.</p><a href="{% url 'admin:login' %}?next={{ request.path|urlencode }}">Staff sign in</a>{% endif %}
+</main></body></html>

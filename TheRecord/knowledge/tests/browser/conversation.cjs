@@ -1,0 +1,64 @@
+// Optional browser integration check, invoked by test_chat_browser.py.
+const assert = require('node:assert/strict');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+(async () => {
+  const browser = await chromium.launch({headless:true, ...(process.env.CHAT_BROWSER_CHANNEL ? {channel:process.env.CHAT_BROWSER_CHANNEL} : {})});
+  try {
+    const context = await browser.newContext({viewport:{width:1280,height:1000}});
+    await context.addCookies([{name:'sessionid', value:process.env.CHAT_TEST_SESSION, url:process.env.CHAT_TEST_URL}]);
+    const page = await context.newPage();
+    await page.goto(process.env.CHAT_TEST_URL);
+    const input = page.getByLabel('Your question', {exact:true});
+    const button = page.getByRole('button', {name:'Ask a question'});
+    await input.fill('When is the appointment?');
+    await button.click();
+    await page.waitForSelector('[data-turn-id]');
+    assert.equal(await input.inputValue(), '', 'enhanced success clears unchanged input');
+    assert.equal(await page.locator('.turn').count(),1);
+    let release;
+    let calls = 0;
+    await page.route('**/care-profiles/*/chat/', async route => {
+      if(route.request().method() !== 'POST') return route.continue();
+      calls++;
+      await new Promise(resolve => {release = resolve;});
+      await route.fulfill({status:200, contentType:'text/html',headers:{'X-Record-Fragment':'turn'}, body:'<article class="turn" data-turn-id="second" data-success="true"><p>Second answer</p></article>'});
+    });
+    await input.fill('Second question');
+    await button.click();
+    await page.waitForFunction(() => document.querySelector('#ask-button').disabled);
+    await input.fill('My next question');
+    await page.locator('#question-form').dispatchEvent('submit');
+    assert.equal(calls,1,'only one request in flight');
+    release();
+    await page.waitForSelector('[data-turn-id="second"]');
+    assert.equal(await input.inputValue(),'My next question','pending edits survive');
+    assert.equal(await page.locator('.turn').count(),2,'earlier turn remains');
+    await page.unroute('**/care-profiles/*/chat/');
+    await page.route('**/care-profiles/*/chat/', route => route.fulfill({status:403,contentType:'text/html',body:'<h1 id="unexpected">Unexpected login page</h1>'}));
+    await button.click();
+    await page.waitForFunction(() => document.querySelector('#request-status').textContent.includes('could not'));
+    assert.equal(await page.locator('#unexpected').count(),0,'unmarked HTML is not inserted');
+    assert.equal(await input.inputValue(),'My next question');
+    assert.equal(await button.isEnabled(),true);
+    await page.unroute('**/care-profiles/*/chat/');
+    await page.route('**/care-profiles/*/chat/', route => route.fulfill({status:503,contentType:'text/html',headers:{'X-Record-Fragment':'turn'},body:'<article class="turn" data-turn-id="failed" data-success="false"><p>Service unavailable</p></article>'}));
+    await button.click();
+    await page.waitForSelector('[data-turn-id="failed"]');
+    assert.equal(await input.inputValue(),'My next question','service failure retains input');
+    await page.screenshot({path:process.env.CHAT_SCREENSHOT || '/tmp/4therecord-chat-desktop.png',fullPage:true});
+    await page.setViewportSize({width:320,height:850});
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true,'320px has no horizontal overflow');
+    await page.screenshot({path:'/tmp/4therecord-chat-mobile.png',fullPage:true});
+    await page.unroute('**/care-profiles/*/chat/');
+    await page.reload();
+    assert.equal(await page.locator('.turn').count(),0,'GET refresh clears history');
+    const plain = await browser.newContext({javaScriptEnabled:false});
+    await plain.addCookies([{name:'sessionid', value:process.env.CHAT_TEST_SESSION,url:process.env.CHAT_TEST_URL}]);
+    const fallback = await plain.newPage();
+    await fallback.goto(process.env.CHAT_TEST_URL);
+    await fallback.getByLabel('Your question',{exact:true}).fill('Where is the appointment?');
+    await Promise.all([fallback.waitForNavigation(),fallback.getByRole('button',{name:'Ask a question'}).click()]);
+    assert.equal(await fallback.locator('.turn').count(),1,'no-JS form returns answer');
+    console.log('Browser checks passed: enhanced turns, pending edits, single flight, errors, 320px, refresh, no-JS.');
+  } finally { await browser.close(); }
+})().catch(error => {console.error(error);process.exitCode=1;});

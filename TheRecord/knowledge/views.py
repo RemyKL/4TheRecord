@@ -6,6 +6,7 @@ from django.db import DatabaseError, transaction
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
+from .access import can_access_chat
 from .forms import DocumentUploadForm
 from .models import KnowledgeSource
 
@@ -25,7 +26,7 @@ def home(request):
             .filter(pk=source_id)
             .first()
         )
-    return render(request, "knowledge/home.html", {"form": form, "source": source})
+    return render(request, "knowledge/home.html", {"form": form, "source": source, "can_chat": can_access_chat(request.user)})
 
 
 @require_POST

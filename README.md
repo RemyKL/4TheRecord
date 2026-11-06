@@ -164,3 +164,37 @@ See `docs/us3-validation.md` for the observed results and remaining limitations.
   settings. Python 3.12 is its supported Python ceiling; development checks also ran on
   the available Python 3.13.7 without errors. Coordinate a supported Django/runtime and
   deployment configuration before public hosting. This US3 branch does not complete US1/US13.
+
+### US2: ask a question
+
+The conversation page is `/care-profiles/<id>/chat/`. Sign in through
+`/admin/login/` with an **active staff** account first (`python manage.py
+createsuperuser` from `TheRecord/` if needed). This is temporary staff-only access
+for synthetic-data testing, pending US13 care-profile permissions. The latest
+upload preview also links to its profile's conversation for staff.
+
+Use the existing seed/index commands before asking about documents. Uploads still
+need indexing manually. The page uses the US3 local retrieval/Gemini service and
+its configured model; do not enter real patient information. Each question is
+independent. Enhanced conversation history lives only in the page, and a GET
+refresh clears it. With JavaScript disabled, the normal form shows the latest
+result; refreshing that POST may resubmit the question. Failed requests retain
+input for explicit retry. Source citation controls are the next story, US4.
+
+Run server tests from `TheRecord/`: `../.venv/bin/python manage.py test`.
+The optional real-browser integration test uses Playwright and a disposable Django
+test database, with generation mocked at the service boundary (no Gemini usage):
+
+```sh
+# From repository root; optional development dependencies stay in ignored .cache.
+npm install --no-save --prefix .cache/browser-tests playwright
+.cache/browser-tests/node_modules/.bin/playwright install chromium
+RUN_BROWSER_TESTS=1 PLAYWRIGHT_MODULE="$PWD/.cache/browser-tests/node_modules/playwright" \
+  .venv/bin/python TheRecord/manage.py test knowledge.tests.test_chat_browser
+```
+
+Set `CHAT_BROWSER_CHANNEL=chrome` to use an installed Chrome instead of downloading
+Chromium. The browser test checks enhanced and plain submissions, multiple turns,
+edits during pending requests, single-flight protection, error retention, rejection
+of unexpected HTML, history clearing, and 320px reflow. Screenshots are written to
+the system temporary directory (synthetic fixtures only).

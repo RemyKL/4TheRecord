@@ -22,6 +22,7 @@
         {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
 
         {% if source %}
+            {% if can_chat %}<p><a href="{% url 'profile_chat' source.care_profile_id %}">Ask about this care profile</a></p>{% endif %}
             <p><strong>Source ID:</strong> {{ source.pk }}</p>
             <p><strong>Title:</strong> {{ source.title }}</p>
             <p><strong>Care profile:</strong> {{ source.care_profile.display_name }}</p>

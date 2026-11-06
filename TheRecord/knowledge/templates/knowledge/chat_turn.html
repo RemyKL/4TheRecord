@@ -1,0 +1,4 @@
+<article class="turn" data-turn-id="{{ turn_id }}" data-success="{{ success|yesno:'true,false' }}" aria-label="Question and response">
+    <div class="bubble question"><p class="eyebrow">You asked</p><p>{{ question }}</p></div>
+    <div class="bubble answer {% if not success %}error{% endif %}"><h2>{{ label }}</h2><p>{{ answer|linebreaksbr }}</p></div>
+</article>
