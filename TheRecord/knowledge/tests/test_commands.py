@@ -44,3 +44,13 @@ class CommandTests(TestCase):
     def test_ask_invalid_profile_exits_with_controlled_error(self):
         with self.assertRaises(CommandError):
             self.run_command("ask_knowledge", profile_id=9999, question="When?")
+
+    def test_admin_does_not_allow_editing_index_ownership_metadata(self):
+        from django.contrib.admin.sites import AdminSite
+        from django.test import RequestFactory
+        from knowledge.admin import KnowledgeSourceAdmin
+        admin = KnowledgeSourceAdmin(KnowledgeSource, AdminSite())
+        form = admin.get_form(RequestFactory().get("/"))
+        self.assertIn("content", form.base_fields)
+        for name in ("indexed_digest", "index_signature", "indexed_chunk_count"):
+            self.assertNotIn(name, form.base_fields)

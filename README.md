@@ -1,0 +1,160 @@
+# 4TheRecord
+
+Care information companion for CS 2340. The current branch implements **US3**:
+profile-scoped document retrieval and evidence-validated Gemini responses.
+
+The existing PDF upload interface is preserved. The conversation interface (US2)
+and visible citation cards (US4) are next; this branch exposes their backend result
+contract without adding a public question endpoint.
+
+## Local setup
+
+Run commands from the repository root:
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r TheRecord/requirements.txt
+python TheRecord/manage.py migrate
+python TheRecord/manage.py prepare_embeddings
+```
+
+`prepare_embeddings` explicitly downloads the pinned public Sentence Transformers
+model to the ignored `.cache/sentence-transformers/` directory. Indexing and questions
+load this cache locally; they do not download a model automatically. CPU inference
+works without a GPU. The first load is slower than subsequent questions.
+
+Create `.env` **at the repository root**, alongside this README:
+
+```dotenv
+GEMINI_API_KEY=your_key_here
+GEMINI_MODEL=gemini-3.8-flash
+```
+
+`.env` is ignored by Git. `.env.example` contains placeholders only. Settings load
+the root `.env` automatically; explicitly exported environment variables take priority.
+Restart a running Django process after editing configuration. Never paste or commit a key.
+
+Use an unpaid Gemini API project and **synthetic documents and questions only**.
+Google's unpaid-service terms prohibit submitting sensitive, confidential, or personal
+information. Questions and retrieved text are sent to Gemini; local embedding search
+does not send document text to Hugging Face. No billing enrollment or paid fallback
+is performed by this project. Actual free-tier availability and quotas are account/model
+dependent: https://ai.google.dev/gemini-api/docs/pricing and https://ai.google.dev/gemini-api/terms.
+
+Gemini 2.5 Flash was listed by the API but rejected generation for this new account
+with HTTP 404. The tested default is now 3.8 Flash, configurable through GEMINI_MODEL.
+
+## Try US3 without a chat UI
+
+```sh
+python TheRecord/manage.py seed_demo_records
+python TheRecord/manage.py index_knowledge
+python TheRecord/manage.py ask_knowledge --profile-id PROFILE_ID --question "When is my follow-up appointment?"
+```
+
+Replace `PROFILE_ID` with the synthetic profile ID printed by `seed_demo_records`.
+Seeding is idempotent and does not overwrite existing records. These records are
+clearly named `[DEMO] ... — synthetic`.
+
+For uploaded synthetic PDFs, create a care profile through Django admin first:
+
+```sh
+python TheRecord/manage.py createsuperuser
+python TheRecord/manage.py runserver
+```
+
+Visit `/admin/` to create the profile and `/` to upload a text-based PDF. Then run
+`index_knowledge` (or `index_knowledge --source-id ID`) before asking questions.
+An upload is saved immediately; it does not become searchable until indexing succeeds.
+
+The CLI emits JSON with status, answer, claims, and citation snapshots. Every claim
+references application-numbered citations. Each citation contains its source title,
+filename/reference, exact quote, and the retrieved passage. This is **extracted text**,
+not an original PDF download or page citation. No original PDFs are retained by the
+existing uploader. The CLI is a trusted developer tool, not an end-user access control.
+
+## Backend boundaries
+
+`knowledge.rag.service.answer_question(profile_id, question)` returns an immutable
+`AnswerResult`. Future web callers must authorize the selected profile before calling it.
+`knowledge.rag.prompts.build_prompt` is the extension point for Vedant's US8 prompt
+selection; this implementation uses one static grounding policy.
+
+- Canonical text stays in `KnowledgeSource`; `KnowledgeChunk` stores derived text/embeddings.
+- Indexing uses at most 240 tokenizer tokens per passage, with up to 32 overlapping
+  content tokens. Source text is preserved, including Unicode and negation.
+- The local 384-dimensional question/passage model is pinned to revision
+  `b207367332321f8e44f96e224ef15bc607f4dbf0` of
+  `sentence-transformers/multi-qa-MiniLM-L6-cos-v1`.
+- A changed/unindexed/corrupt source blocks answers for that profile until reindexed.
+  Rebuilds publish atomically. Equivalent rebuilds do not invalidate answer snapshots.
+- Retrieval ranks only the selected profile's passages, returning up to six. A new,
+  changed, moved, or deleted source during generation invalidates the result.
+- Questions are self-contained, limited to 2,000 characters and the embedding model's
+  input limit. No prior conversation is sent to Gemini.
+- One provider attempt, 20-second HTTP timeout, no automatic retries, 2,048 output-token
+  cap. Overlarge context, truncation, blocked answers and invalid JSON are controlled failures.
+- Structured claims need valid supplied evidence IDs and exact quotes. These checks
+  establish traceability, **not proof of semantic correctness or clinical accuracy**.
+  Retrieval can miss relevant evidence/contradictions; it does not guarantee an exhaustive record.
+- No question/answer history or raw provider-payload logging is added. CLI output and
+  opt-in evaluation reports do contain the synthetic question/answer data you request.
+
+## Result statuses
+
+| Status | Meaning |
+| --- | --- |
+| `answered` | Validated claim/evidence structure; `partial` indicates unanswered parts. |
+| `insufficient_evidence` | The profile/evidence does not support an answer. |
+| `conflicting_evidence` | Retrieved records disagree; claims preserve both sides. |
+| `invalid_input` | Invalid profile/question or input too long. |
+| `knowledge_not_ready` | A source is missing an index, changed, or has incompatible/corrupt derived data. |
+| `context_limit_exceeded` | Retrieved material exceeds the request bound; no provider call. |
+| `unavailable` | Model/config/provider/transport failure; not missing information. |
+| `invalid_response` | Output was incomplete or failed schema/evidence validation. |
+
+The CLI exits nonzero for operational/input failures and prints a safe reason code.
+For example, `gemini_http_404` indicates an unavailable model/endpoint, `gemini_http_429`
+indicates quota/rate limiting, and `gemini_not_configured` indicates missing settings.
+Do not enable billing to make a free-tier check pass.
+
+## Verification
+
+```sh
+python TheRecord/manage.py test knowledge
+python TheRecord/manage.py check
+python TheRecord/manage.py makemigrations --check --dry-run
+python -m pip check
+python TheRecord/manage.py evaluate_rag
+python TheRecord/manage.py evaluate_rag --live
+```
+
+Normal tests use deterministic doubles only at external/expensive boundaries; no API
+key, network, or model download is needed. Real PDF upload/extraction is regression-tested.
+
+`evaluate_rag` uses the actual pinned local model in a disposable SQLite subprocess,
+not your care-profile database. Twenty synthetic cases cover facts, absent information,
+profile isolation, conflicts, and document instruction attempts. `--live` additionally
+sends those synthetic questions/passages to Gemini, paced 13 seconds apart; it stops
+on provider/validation failure and never retries automatically. Reports are saved to
+`.cache/us3-retrieval.json` / `.cache/us3-live.json`. `--case CASE_ID` runs one case;
+`--report PATH` changes the report destination. A subset is not full acceptance.
+
+Automated fact checks are limited string/flag checks and require human review of the
+returned claims and quotes. Passing 20 examples is not a general accuracy guarantee.
+See `docs/us3-validation.md` for the observed results and remaining limitations.
+
+## Team integration and runtime limits
+
+- Andy retains ingestion/canonical preprocessing ownership. Retrieval indexing reads
+  those sources through existing models; automatic indexing after upload is deferred.
+- Dhruv supplies end-user profile authorization and selection. No new public endpoint
+  bypasses that dependency. The existing uploader still has its original access behavior.
+- Vedant handles deployment and later dynamic prompt selection. Local embeddings run
+  on the **Django host**, so hosting needs disk/memory for the model and dependencies.
+- The approved UI direction is the Conversation retro mockup; colors/type remain to refine.
+- This repository still pins Django 5.0, an unsupported release, with development-only
+  settings. Python 3.12 is its supported Python ceiling; development checks also ran on
+  the available Python 3.13.7 without errors. Coordinate a supported Django/runtime and
+  deployment configuration before public hosting. This US3 branch does not complete US1/US13.

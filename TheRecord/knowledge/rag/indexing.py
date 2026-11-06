@@ -38,7 +38,11 @@ def split_text(text, tokenizer, limit=240, overlap=32):
                     end = candidate
         # Context-sensitive tokenization of substrings can differ from full-source tokens.
         while end > start:
-            chunk = text[offsets[start][0]:offsets[end - 1][1]].strip()
+            # The tokenizer can normalize away combining marks/control characters.
+            # Assign gaps to the preceding token, including trailing source characters.
+            char_start = 0 if start == 0 else offsets[start][0]
+            char_end = offsets[end][0] if end < len(offsets) else len(text)
+            chunk = text[char_start:char_end].strip()
             if len(tokenizer(chunk, add_special_tokens=True, truncation=False)["input_ids"]) <= limit:
                 break
             end -= 1

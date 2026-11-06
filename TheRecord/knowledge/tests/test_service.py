@@ -111,7 +111,7 @@ class ServiceTests(TestCase):
         with patch("knowledge.rag.retrieval.get_embedder", side_effect=AssertionError("model loaded")):
             self.assertEqual(answer_question(self.profile.pk, "When?").reason_code, "empty_profile")
 
-    def test_added_moved_deleted_or_revised_source_during_generation_discards_answer(self):
+    def test_added_or_renamed_source_during_generation_discards_answer(self):
         actions = [
             lambda: KnowledgeSource.objects.create(care_profile=self.profile, title="New", content="New note"),
             lambda: KnowledgeSource.objects.filter(pk=self.source.pk).update(title="Renamed"),
@@ -123,6 +123,19 @@ class ServiceTests(TestCase):
             self.assertEqual(self.answer(callback=callback).status, "knowledge_not_ready")
             # Remove added unindexed sources before checking the next race.
             KnowledgeSource.objects.exclude(pk=self.source.pk).delete()
+
+    def test_moving_source_during_generation_discards_answer(self):
+        other = CareProfile.objects.create(display_name="Synthetic other")
+        def moved(prompt):
+            KnowledgeSource.objects.filter(pk=self.source.pk).update(care_profile=other)
+            return self.valid
+        self.assertEqual(self.answer(callback=moved).status, "knowledge_not_ready")
+
+    def test_deleting_source_during_generation_discards_answer(self):
+        def deleted(prompt):
+            KnowledgeSource.objects.filter(pk=self.source.pk).delete()
+            return self.valid
+        self.assertEqual(self.answer(callback=deleted).status, "knowledge_not_ready")
 
     def test_change_during_query_embedding_is_caught_before_generation(self):
         def query(text):

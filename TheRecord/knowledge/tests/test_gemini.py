@@ -39,6 +39,7 @@ class GeminiTests(SimpleTestCase):
             self.generate(handler)
         self.assertEqual(len(attempts), 1)
         self.assertEqual(error.exception.status, "unavailable")
+        self.assertEqual(error.exception.reason, "gemini_http_429")
         self.assertNotIn("PRIVATE", str(error.exception))
 
     def test_timeout_becomes_controlled_error(self):
@@ -65,3 +66,43 @@ class GeminiTests(SimpleTestCase):
         with self.assertRaises(RAGError) as error:
             GeminiProvider()
         self.assertEqual(error.exception.reason, "gemini_not_configured")
+
+    @override_settings(GEMINI_MODEL="gemini-3.8-flash")
+    def test_current_flash_model_uses_bounded_low_thinking(self):
+        def handler(request):
+            data = json.loads(request.content)
+            thinking = data["generationConfig"]["thinkingConfig"]
+            self.assertEqual(str(thinking.get("thinkingLevel", thinking.get("thinking_level"))).upper(), "LOW")
+            self.assertNotIn("temperature", data["generationConfig"])
+            self.assertNotIn("candidateCount", data["generationConfig"])
+            return httpx.Response(200, json={"candidates": [{"finishReason": "STOP", "content": {
+                "parts": [{"text": '{"status":"insufficient_evidence","claims":[],"partial":false}'}]
+            }}]})
+        self.assertEqual(self.generate(handler)["status"], "insufficient_evidence")
+
+    def test_continuation_does_not_trigger_a_second_provider_call(self):
+        calls = []
+        def handler(request):
+            calls.append(request)
+            return httpx.Response(200, json={"candidates": [{
+                "finishReason": "CONTINUATION" if len(calls) == 1 else "STOP",
+                "content": {"parts": [{"text": "{}"}]}
+            }], "continuationToken": "synthetic-token"})
+        with self.assertRaises(RAGError) as error:
+            self.generate(handler)
+        self.assertEqual(error.exception.status, "invalid_response")
+        self.assertEqual(len(calls), 1)
+
+    def test_malformed_sdk_envelopes_are_controlled_errors(self):
+        responses = [
+            httpx.Response(200, text="not JSON"),
+            httpx.Response(200, json={"candidates": [123]}),
+            httpx.Response(200, json={"candidates": [{"finishReason": "STOP", "content": {
+                "parts": [{"text": 123}]
+            }}]}),
+        ]
+        for response in responses:
+            with self.subTest(response=response):
+                with self.assertRaises(RAGError) as error:
+                    self.generate(lambda request: response)
+                self.assertEqual(error.exception.status, "invalid_response")

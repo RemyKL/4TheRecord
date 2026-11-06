@@ -20,7 +20,7 @@ load_dotenv(BASE_DIR.parent / ".env", override=False)
 
 RAG_MODEL_CACHE = BASE_DIR.parent / ".cache" / "sentence-transformers"
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
 
 
 # Quick-start development settings - unsuitable for production
@@ -84,7 +84,7 @@ WSGI_APPLICATION = "TheRecord.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "NAME": os.environ.get("RAG_EVALUATION_DB", BASE_DIR / "db.sqlite3"),
     }
 }
 

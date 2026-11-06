@@ -13,5 +13,5 @@ class KnowledgeSourceAdmin(admin.ModelAdmin):
     list_display = ("title", "care_profile", "updated_at")
     list_filter = ("care_profile",)
     search_fields = ("title", "source_reference")
-    readonly_fields = ("updated_at",)
+    readonly_fields = ("updated_at", "indexed_digest", "index_signature", "indexed_chunk_count")
     list_select_related = ("care_profile",)

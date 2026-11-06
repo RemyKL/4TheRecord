@@ -43,13 +43,13 @@ number of passages; split_text(text, tokenizer, limit=240, overlap=32) returns e
 source substrings. get_embedder() is cached and local-only; prepare_embeddings is the
 explicit model-download entry point. IndexUnavailable and SourceChanged are typed failures.
 
-- [ ] Write tests for chunk bounds/coverage, canonical text unchanged, skip unchanged,
+- [x] Write tests for chunk bounds/coverage, canonical text unchanged, skip unchanged,
   content edits, empty text, incompatible vectors, atomic failed rebuild, concurrent
   content change, and source deletion. Run and observe missing-feature failures.
-- [ ] Implement minimal chunk/index models, tokenizer offset splitting and atomic
+- [x] Implement minimal chunk/index models, tokenizer offset splitting and atomic
   replacement; validate vector dimensions/normalization before persistence.
-- [ ] Add download/index commands and local-only lazy adapter with pinned model revision.
-- [ ] Run indexing tests, baseline regressions and migration checks; commit Task 1.
+- [x] Add download/index commands and local-only lazy adapter with pinned model revision.
+- [x] Run indexing tests, baseline regressions and migration checks; commit Task 1.
 
 ## Task 2: profile-scoped evidence retrieval
 
@@ -59,12 +59,12 @@ Interfaces: capture_revision(profile_id) -> str; retrieve(profile_id, question,
 embedder) -> EvidenceSnapshot(profile_id, revision, passages). EvidencePassage contains
 evidence_id, source_id, ordinal, text, title, source_reference, source_digest, score.
 
-- [ ] Write tests with deterministic 384-dimensional vectors for selected-profile
+- [x] Write tests with deterministic 384-dimensional vectors for selected-profile
   scope, ordering/ties, missing/incompatible/corrupt index, empty profiles, validation,
   duplicate-source provenance and stable snapshots after equivalent reindexing. Run RED.
-- [ ] Implement compatible-index eligibility, query embedding, dot ranking and immutable
+- [x] Implement compatible-index eligibility, query embedding, dot ranking and immutable
   source snapshots. Distinguish missing facts/readiness/invalid input/unavailable.
-- [ ] Run retrieval/indexing tests; commit Task 2.
+- [x] Run retrieval/indexing tests; commit Task 2.
 
 ## Task 3: grounded generation and immutable citations
 
@@ -76,15 +76,15 @@ Interfaces: build_prompt(question, passages) -> Prompt; GeminiProvider.generate(
 AnswerResult. Result exposes immutable claims/citations/status/reason/partial/turn ID/time.
 Evidence IDs are server-defined; model cannot supply source metadata or links.
 
-- [ ] Write tests for grounded result/citation mapping, missing/conflicting/partial
+- [x] Write tests for grounded result/citation mapping, missing/conflicting/partial
   answers, unknown IDs, mismatched quotes, extra fields, missing claims, oversized
   context, errors/timeouts, and profile-source changes before/after provider dispatch.
   Assert externally visible outcomes and no calls on validation/readiness failures. Run RED.
-- [ ] Implement JSON schema plus independent strict validation, static prompt boundary,
+- [x] Implement JSON schema plus independent strict validation, static prompt boundary,
   one-attempt SDK client and result assembly. Use fixed application fallback wording.
-- [ ] Check installed SDK config and a synthetic MockTransport request for timeout,
+- [x] Check installed SDK config and a synthetic MockTransport request for timeout,
   schema configuration, retry behavior, blocked/truncated/malformed outputs.
-- [ ] Run all deterministic tests and Django checks; commit Task 3.
+- [x] Run all deterministic tests and Django checks; commit Task 3.
 
 ## Task 4: developer workflow and focused regression tests
 
@@ -95,11 +95,11 @@ Interfaces: seed_demo_records creates only clearly named synthetic profiles/sour
 without changing real existing sources; ask_knowledge --profile-id ID --question TEXT
 prints a JSON-safe AnswerResult and controlled failures. No UI or public endpoint.
 
-- [ ] Write command behavior tests and real synthetic PDF upload regression tests;
+- [x] Write command behavior tests and real synthetic PDF upload regression tests;
   observe failures for missing commands. Keep existing upload route/extraction behavior.
-- [ ] Implement commands, environment/configuration docs, setup/index/ask instructions,
+- [x] Implement commands, environment/configuration docs, setup/index/ask instructions,
   and named limitations/auth/UI handoff. Explain no automatic .env loading unless added.
-- [ ] Run full Django suite/check/migration check; commit Task 4.
+- [x] Run full Django suite/check/migration check; commit Task 4.
 
 ## Task 5: real embeddings, acceptance fixture and independent review
 
@@ -110,14 +110,14 @@ Interfaces: opt-in evaluate_rag exercises isolated synthetic data in a temporary
 transaction and rolls it back, using actual pinned local embeddings; --live additionally
 requires configured Gemini. Gold data is source facts/quotes and required/forbidden facts.
 
-- [ ] Freeze 20 cases before tuning (10 answerable, 4 absent, 2 isolation, 2 conflict,
+- [x] Freeze 20 cases before tuning (10 answerable, 4 absent, 2 isolation, 2 conflict,
   2 injection); specify required facts, partial status and supporting source spans.
-- [ ] Write evaluator validation/isolation tests, run RED, implement and run GREEN.
-- [ ] Download/warm model explicitly and run actual embedding evaluation. Report recall,
+- [x] Write evaluator validation/isolation tests, run RED, implement and run GREEN.
+- [x] Download/warm model explicitly and run actual embedding evaluation. Report recall,
   isolation and conflicts separately. Do not conflate fake-vector tests with real retrieval.
-- [ ] Run live evaluation if a key/model is locally configured. If unavailable, record
+- [x] Run live evaluation if a key/model is locally configured. If unavailable, record
   this gate as incomplete; do not invent results or pause independent work.
-- [ ] Run all tests/checks, inspect diff, fresh whole-branch review, fix material findings
+- [x] Run all tests/checks, inspect diff, fresh whole-branch review, fix material findings
   with regressions, and record verification and remaining limits. Commit reviewed work.
 
 ## Execution rulings/progress
@@ -130,3 +130,5 @@ requires configured Gemini. Gold data is source facts/quotes and required/forbid
   change it only if a concrete runtime failure requires compatibility work.
 - Conversation is the selected UI direction. Record-only backend changes must not
   embed assumptions about colors or typography in the service contract.
+
+Execution record (2026-11-06): US3 backend/commands/evaluator implemented; 52 deterministic tests and real 20-case retrieval checks pass. Live acceptance was attempted and is INCOMPLETE because Google returned upstream 503/504 on structured and minimal requests. No live answer accuracy claim is made. Independent review corrections and setup details are in docs/us3-validation.md.

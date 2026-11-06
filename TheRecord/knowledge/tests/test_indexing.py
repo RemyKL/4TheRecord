@@ -27,6 +27,15 @@ class ChunkingTests(SimpleTestCase):
     def test_blank_text_has_no_chunks(self):
         self.assertEqual(self.split(" \n\t"), [])
 
+    def test_tokenizer_ignored_combining_marks_are_preserved(self):
+        from knowledge.rag.indexing import split_text
+        class AccentTokenizer:
+            def num_special_tokens_to_add(self, pair=False):
+                return 2
+            def __call__(self, text, **kwargs):
+                return {"input_ids": [1, 2, 3], "offset_mapping": [(0, 4)]}
+        self.assertEqual(split_text("Cafe\u0301", AccentTokenizer()), ["Cafe\u0301"])
+
 
 class IndexingTests(TestCase):
     def setUp(self):
@@ -65,7 +74,7 @@ class IndexingTests(TestCase):
         original = self.source.chunks.get().pk
         self.source.content = "Changed note"
         self.source.save()
-        for invalid in ([1.0], [float("nan")] * 384, [0.0] * 384):
+        for invalid in ([1.0], [float("nan")] * 384, [0.0] * 384, [10 ** 400] + [0.0] * 383):
             with self.subTest(vector=invalid[:1]), patch.object(FakeEmbedder, "encode_documents", return_value=[invalid]):
                 with self.assertRaises(RAGError):
                     self.index()

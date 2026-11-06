@@ -4,6 +4,11 @@ Date: 2026-11-05 (user timezone)
 Status: reviewed design proposal; no product implementation authorized by this document alone.
 Branch: feature/us3-dataset-grounded-responses
 
+User approval: combined design approved in chat; implementation explicitly requested.
+UI choice: Conversation retro mockup, with colors and typography to refine when US2/US4
+are implemented. Current branch starts with the US3 backend; citations are preserved
+in the result contract, not yet presented by a new chat interface.
+
 ## Intent and ownership
 
 Remy owns #2 natural-language questions, #3 dataset-grounded responses, and #4

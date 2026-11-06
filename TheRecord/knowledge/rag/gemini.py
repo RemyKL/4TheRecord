@@ -14,12 +14,14 @@ class GeminiProvider:
             raise RAGError("unavailable", "gemini_not_configured")
         from google import genai
         from google.genai import types
+        import httpx
         self.model = settings.GEMINI_MODEL
+        self._owned_transport = httpx.Client(timeout=20.0) if http_client is None else None
         self.client = genai.Client(
             api_key=settings.GEMINI_API_KEY, vertexai=False,
             http_options=types.HttpOptions(
                 timeout=20000, retry_options=types.HttpRetryOptions(attempts=1),
-                httpx_client=http_client,
+                httpx_client=http_client or self._owned_transport,
             ),
         )
 
@@ -30,20 +32,31 @@ class GeminiProvider:
             response = self.client.models.generate_content(
                 model=self.model, contents=prompt.user,
                 config=types.GenerateContentConfig(
-                    system_instruction=prompt.system, temperature=0,
-                    candidate_count=1, max_output_tokens=2048,
+                    system_instruction=prompt.system,
+                    temperature=0 if self.model.startswith("gemini-2") else None,
+                    candidate_count=1 if self.model.startswith("gemini-2") else None,
+                    max_output_tokens=2048, automatic_continuation=False,
                     response_mime_type="application/json",
                     response_json_schema=GroundedOutput.model_json_schema(),
                     automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
                     thinking_config=(types.ThinkingConfig(thinking_budget=0)
-                                     if self.model in {"gemini-2.5-flash", "gemini-2.5-flash-lite"} else None),
+                                     if self.model in {"gemini-2.5-flash", "gemini-2.5-flash-lite"}
+                                     else types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW)
+                                     if self.model.startswith("gemini-3") else None),
                 ),
             )
-        except (errors.APIError, httpx.HTTPError, OSError, TimeoutError) as exc:
+        except errors.APIError as exc:
+            raise RAGError("unavailable", f"gemini_http_{exc.code}") from exc
+        except (httpx.HTTPError, OSError, TimeoutError) as exc:
             # SDK may wrap a transport error; only a safe category leaves this boundary.
             raise RAGError("unavailable", "gemini_request_failed") from exc
+        except (ValueError, TypeError, AttributeError) as exc:
+            # Includes SDK JSON decoding and Pydantic envelope validation failures.
+            raise RAGError("invalid_response", "gemini_invalid_envelope") from exc
         finally:
             self.client.close()
+            if self._owned_transport:
+                self._owned_transport.close()
         if not response.candidates or len(response.candidates) != 1:
             raise RAGError("invalid_response", "gemini_no_answer")
         candidate = response.candidates[0]

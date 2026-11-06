@@ -7,14 +7,14 @@ from .errors import RAGError
 
 MODEL_ID = "sentence-transformers/multi-qa-MiniLM-L6-cos-v1"
 MODEL_REVISION = "b207367332321f8e44f96e224ef15bc607f4dbf0"
-INDEX_SIGNATURE = f"{MODEL_ID}@{MODEL_REVISION}:offset-v1:240:32"
+INDEX_SIGNATURE = f"{MODEL_ID}@{MODEL_REVISION}:offset-v2:240:32"
 DIMENSION = 384
 
 
 def validate_vector(vector, dimension=DIMENSION):
     if not isinstance(vector, (list, tuple)) or len(vector) != dimension:
         raise RAGError("knowledge_not_ready", "invalid_embedding")
-    if any(type(value) not in (int, float) or not math.isfinite(value) for value in vector):
+    if any(type(value) not in (int, float) or abs(value) > 1.002 or not math.isfinite(value) for value in vector):
         raise RAGError("knowledge_not_ready", "invalid_embedding")
     if not math.isclose(sum(value * value for value in vector), 1.0, abs_tol=0.002):
         raise RAGError("knowledge_not_ready", "invalid_embedding")
