@@ -116,13 +116,12 @@ textarea::placeholder { color: #756553; opacity: 1; }
 /* One input surface, with the send action nested inside it. */
 .composer { position: relative; border: 1.5px solid var(--ink); border-radius: 14px; background: #fffaf0; }
 .composer:focus-within { outline: 3px solid var(--green); outline-offset: 4px; }
-.composer textarea { border: 0; border-radius: inherit; padding: 16px 120px 20px 16px; min-height: 112px; background: transparent; }
+.composer textarea { border: 0; border-radius: inherit; padding: 16px 80px 20px 16px; min-height: 112px; background: transparent; }
 .composer textarea:focus-visible { outline: none; }
-.composer .send-button { position: absolute; bottom: 12px; right: 12px; min-height: 48px; width: 96px; padding: 10px 12px; gap: 7px; border-radius: 10px; box-shadow: none; }
+.composer .send-button { position: absolute; bottom: 12px; right: 12px; min-height: 48px; width: 48px; height: 48px; padding: 12px; gap: 0; border-radius: 50%; box-shadow: none; }
 .composer .send-button:disabled { opacity: 1; background: var(--amber); }
 .send-spinner { display: none; width: 21px; height: 21px; border: 2px solid #99712b; border-top-color: var(--ink); border-right-color: var(--ink); border-radius: 50%; animation: sending .8s linear infinite; }
 .send-button[aria-busy="true"] .send-arrow { display: none; }
-.send-button[aria-busy="true"] .send-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .send-button[aria-busy="true"] .send-spinner { display: inline-block; }
 @keyframes sending { to { transform: rotate(360deg); } }
 .chat-about { margin-top: 16px; }
@@ -141,3 +140,8 @@ textarea::placeholder { color: #756553; opacity: 1; }
 @media (max-width: 400px) {
   .composer textarea { padding-right: 16px; padding-bottom: 72px; min-height: 154px; }
 }
+
+/* Keep an empty chat comfortably within a laptop viewport; history may grow. */
+.chat-page .conversation { min-height: clamp(120px, 18vh, 220px); padding: 16px 0 24px; }
+.chat-page #welcome { padding: 24px 12px; }
+.send-arrow, .send-spinner { flex: none; }

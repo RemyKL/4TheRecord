@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="{% static 'knowledge/chat.css' %}">
     {% block scripts %}{% endblock %}
 </head>
-<body>
+<body class="{% block page_class %}{% endblock %}">
 <a class="skip" href="#main">Skip to main content</a>
 <div class="shell">
     <header>

@@ -98,3 +98,17 @@ for nested Send, spinner/arrow visibility before/after requests, reduced-motion
 spinner behavior and keyboard disclosure expansion. All previous browser checks
 remain green; server suite remains 68 passed and one optional skip. Completed and
 pending composer renders were visually inspected, including the mobile reflow check.
+
+## Empty chat sizing and icon send control
+
+Reproduced unwanted document scrolling: empty chat was 834px high at a 1280x800
+viewport; textarea itself had equal scroll/client heights (112px). Reduced only
+chat empty-state padding/minimum spacing. The full conversation remains naturally
+scrollable as it grows; content is not hidden to suppress scrollbars.
+
+Send is now a 48px arrow-only control with aria-label/title “Send question” and the
+same pending spinner. Browser checks cover no empty-page overflow at 1280x800 and
+1280x720, no empty textarea internal overflow, icon-only contents, accessible name,
+large touch target, and existing loading/error/keyboard/mobile/fallback behavior.
+The layout regression first failed at 834px, then passed with the fix. Explicit
+browser integration passes; server suite remains 68 passed plus one optional skip.
