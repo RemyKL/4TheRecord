@@ -248,7 +248,13 @@ Run both optional browser integrations with the existing Playwright setup:
 
 ```sh
 RUN_BROWSER_TESTS=1 PLAYWRIGHT_MODULE="$PWD/.cache/browser-tests/node_modules/playwright" \
-  .venv/bin/python TheRecord/manage.py test knowledge.tests.test_chat_browser knowledge.tests.test_citation_browser
+  .venv/bin/python TheRecord/manage.py test knowledge.tests.test_chat_browser knowledge.tests.test_citation_browser knowledge.tests.test_chat_scroll_browser
 ```
 
 Both use disposable databases and mock generation; no live Gemini calls are made.
+
+The chat uses a viewport-bounded frame: the conversation scrolls independently,
+while the header and composer stay in place. New replies enter with a short fade/
+rise transition. The log follows a response only when already near the latest
+message; reading an older reply preserves that position. Reduced-motion preferences
+disable entrance animation and smooth scrolling. The log itself is keyboard-focusable.

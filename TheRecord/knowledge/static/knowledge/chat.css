@@ -211,3 +211,40 @@ html.sources-panel-open { overflow: hidden; }
 
 .sources-icon { flex: none; }
 .sources-content > .source-card:last-of-type { border-bottom: 0; }
+
+/* The application frame stays still; only the message history scrolls. */
+.chat-page { display: flow-root; height: 100dvh; overflow: hidden; }
+.chat-page .shell { height: calc(100dvh - 64px); min-height: 0; }
+.chat-page .shell > header, .chat-page .shell > footer { flex: none; }
+.chat-page main { display: flex; flex-direction: column; min-height: 0; padding-top: 22px; padding-bottom: 16px; }
+.chat-page .chat-heading { flex: none; padding-bottom: 12px; }
+.chat-page .conversation { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #bbaa91 transparent; padding: 20px 8px 24px 0; }
+.chat-page #question-form { flex: none; margin-top: 12px; }
+.chat-page .composer textarea { resize: none; }
+.chat-page .chat-about { flex: none; max-height: 24dvh; overflow-y: auto; }
+@keyframes message-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.message-sending > .question { animation: message-enter .16s ease-out; }
+.reply-arriving > .answer, .reply-arriving > .turn-sources { animation: message-enter .22s cubic-bezier(.2,.7,.2,1); }
+@media (prefers-reduced-motion: reduce) {
+  .message-sending > .question, .reply-arriving > .answer, .reply-arriving > .turn-sources { animation: none; }
+}
+@media (max-width: 600px) {
+  .chat-page .shell { height: calc(100dvh - 32px); }
+  .chat-page main { padding-top: 16px; padding-bottom: 12px; }
+}
+@media (max-height: 650px) {
+  .chat-page .shell { height: calc(100dvh - 16px); margin-top: 8px; margin-bottom: 8px; }
+  .chat-page .title-bar { padding-top: 4px; padding-bottom: 4px; }
+  .chat-page .title-bar a { font-size: 22px; }
+  .chat-page .brand-mark { width: 24px; height: 24px; }
+  .chat-page nav { padding-top: 4px; padding-bottom: 4px; }
+  .chat-page main { padding-top: 10px; padding-bottom: 10px; }
+  .chat-page .chat-heading { padding-bottom: 8px; }
+  .chat-page .archive-mark { display: none; }
+  .chat-page .chat-heading h1 { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .chat-page .conversation { padding-top: 12px; padding-bottom: 12px; }
+  .chat-page #question-form { margin-top: 8px; }
+  .chat-page .composer textarea { height: 80px; min-height: 80px; padding: 12px 80px 12px 16px; }
+  .chat-page .chat-about { margin-top: 4px; max-height: 96px; }
+  .chat-page footer { font-size: 14px; padding-top: 6px; padding-bottom: 6px; }
+}

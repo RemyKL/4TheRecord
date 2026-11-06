@@ -62,3 +62,34 @@ passes. Keyboard focus wrap was likewise exercised and corrected for predictable
 DOM focus containment. No deferred findings. Final server suite 77 discovered,
 75 passed and 2 optional tests skipped; explicit Chrome integrations 2/2 passed.
 Django system check, JS syntax and diff checks passed. Provider/auth/history unchanged.
+
+## Independent chat scrolling and message motion
+
+Added a viewport-bounded chat shell with a keyboard-focusable conversation scroll
+region, keeping header/composer stationary. Compact chrome supports short windows.
+The scroll container is positioned so absolute offscreen accessibility labels do
+not escape and extend the root document; flow-root contains shell margins. No body
+height growth remains with 9+ turns in the browser regression.
+
+Pending questions use a 160ms entrance; validated replies/source control use a
+220ms opacity/6px-rise entrance. Own submissions reveal their pending turn in the
+log. Reply/error completion follows only when within 64px of the latest message
+and no evidence panel is open; otherwise it preserves the older reading position.
+Reduced motion disables entrance animation and smooth scrolling.
+
+TDD: new browser regression failed because the composer moved as history grew;
+then diagnosed root overflow from margin collapse and escaping hidden labels.
+Checks cover stable composer/document height, internal log overflow and keyboard
+focusability, delayed reply while reading older content (3px pixel-rounding tolerance),
+normal/reduced motion, mobile320x560/short700x400 viewports with usable log/Send,
+and existing citation/modal/noJS/chat behavior. All three explicit Chrome browser
+integrations pass. Rendered fixed-chat screenshot visually inspected.
+
+
+Fresh source review found the compact-only display:none heading removed screen-reader
+heading navigation. Its regression was observed failing and fixed with visual-only
+clipping, then passed. The bottom-follow threshold now includes exactly64px. Final
+suite78 discovered:75 passed and3 optional skips; explicit Chrome integrations3/3
+passed. System check, JS syntax and whitespace checks are clean. Long arbitrary
+profile names/validation-error combinations beyond the existing fixtures were not
+exhaustively tested; no further concrete defect was found in review.

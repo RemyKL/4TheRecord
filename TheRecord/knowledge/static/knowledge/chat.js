@@ -5,6 +5,12 @@
   const input = form.querySelector('textarea');
   const button = form.querySelector('button[type="submit"]');
   const transcript = document.querySelector('#transcript');
+  const conversation = transcript.closest('.conversation');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const nearLatest = () => conversation.scrollHeight - conversation.scrollTop - conversation.clientHeight <= 64;
+  const showLatest = smooth => conversation.scrollTo({
+    top: conversation.scrollHeight, behavior: smooth && !reducedMotion.matches ? 'smooth' : 'instant',
+  });
   const status = document.querySelector('#request-status');
   const errors = document.querySelector('#question-errors');
   let pending = false;
@@ -12,7 +18,7 @@
 
   function pendingTurn(question) {
     const article = document.createElement('article');
-    article.className = 'turn';
+    article.className = 'turn message-sending';
     article.dataset.pendingTurn = '';
     article.setAttribute('aria-label', 'Question awaiting a response');
     const sent = document.createElement('div');
@@ -144,7 +150,7 @@
     input.value = '';
     transcript.append(placeholder);
     document.querySelector('#welcome').hidden = true;
-    placeholder.scrollIntoView({block: 'nearest'});
+    showLatest(false);
     status.textContent = 'Question sent. Looking in the saved information…';
     try {
       const response = await fetch(form.action, {
@@ -161,9 +167,14 @@
           !['true', 'false'].includes(turn.dataset.success)) {
         throw new Error('Unexpected fragment');
       }
+      const followLatest = nearLatest() && !sourcesPanel?.open;
+      const readingPosition = conversation.scrollTop;
       const renderedTurn = document.importNode(turn, true);
+      renderedTurn.classList.add('reply-arriving');
       prepareCitations(renderedTurn);
       placeholder.replaceWith(renderedTurn);
+      if (followLatest) showLatest(true);
+      else conversation.scrollTop = readingPosition;
       document.querySelector('#welcome').hidden = true;
       if (response.ok && turn.dataset.success === 'true') {
         status.textContent = 'Response added to the conversation.';
@@ -182,11 +193,16 @@
       }
     } catch {
       restoreUntouchedDraft();
+      const followLatest = nearLatest() && !sourcesPanel?.open;
+      const readingPosition = conversation.scrollTop;
       const reply = placeholder.querySelector('.answer');
       reply.className = 'bubble answer error';
       reply.textContent = 'Your question could not be answered. Check your connection or staff sign-in, then try again.';
       placeholder.removeAttribute('data-pending-turn');
       placeholder.setAttribute('aria-label', 'Question and failed response');
+      placeholder.classList.add('reply-arriving');
+      if (followLatest) showLatest(true);
+      else conversation.scrollTop = readingPosition;
       status.textContent = reply.textContent;
     } finally {
       pending = false;
