@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import uuid4
 
 from django.http import HttpResponseNotAllowed
@@ -47,7 +48,8 @@ def profile_chat(request, profile_id):
                 message = "Your question is too long to process. Try a shorter, self-contained question."
             if result.status == "invalid_input":
                 form.add_error("question", message)
-            context.update(result=result, turn_id=result.turn_id, question=question,
+            context.update(result=result, answer_generated_at=datetime.fromisoformat(result.generated_at),
+                           turn_id=result.turn_id, question=question,
                            answer=message, label=LABELS[result.status], success=code == 200)
         else:
             code = 400

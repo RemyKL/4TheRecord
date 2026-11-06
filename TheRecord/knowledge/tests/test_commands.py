@@ -54,3 +54,33 @@ class CommandTests(TestCase):
         self.assertIn("content", form.base_fields)
         for name in ("indexed_digest", "index_signature", "indexed_chunk_count"):
             self.assertNotIn(name, form.base_fields)
+
+    def test_expanded_demo_has_named_facts_missing_fields_and_isolation_cases(self):
+        self.run_command("seed_demo_records")
+        margaret = CareProfile.objects.get(display_name="[DEMO] Margaret — synthetic")
+        jordan = CareProfile.objects.get(display_name="[DEMO] Jordan — synthetic")
+        self.assertEqual(margaret.sources.count(), 6)
+        self.assertEqual(jordan.sources.count(), 6)
+        margaret_text = ' '.join(margaret.sources.values_list('content', flat=True))
+        jordan_text = ' '.join(jordan.sources.values_list('content', flat=True))
+        self.assertIn('Margaret', margaret_text)
+        self.assertIn('Demo tablet A', margaret_text)
+        self.assertNotIn('Demo tablet B', margaret_text)
+        self.assertIn('Demo tablet B', jordan_text)
+        self.assertNotIn('Demo tablet A', jordan_text)
+        conflict = CareProfile.objects.get(display_name="[DEMO] Avery — conflicting records")
+        self.assertEqual(conflict.sources.count(), 3)
+        empty = CareProfile.objects.get(display_name="[DEMO] Taylor — empty records")
+        self.assertFalse(empty.sources.exists())
+        self.assertFalse(margaret.sources.filter(content__icontains='blood type').exists())
+
+    def test_reseeding_preserves_edited_demo_text_and_index_metadata(self):
+        self.run_command("seed_demo_records")
+        source = KnowledgeSource.objects.get(care_profile__display_name="[DEMO] Margaret — synthetic", title="Profile overview")
+        source.content = "User-edited synthetic text"
+        source.indexed_digest = 'saved-digest'
+        source.save()
+        self.run_command("seed_demo_records")
+        source.refresh_from_db()
+        self.assertEqual(source.content, "User-edited synthetic text")
+        self.assertEqual(source.indexed_digest, 'saved-digest')

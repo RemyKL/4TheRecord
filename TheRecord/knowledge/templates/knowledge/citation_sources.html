@@ -1,0 +1,19 @@
+<details class="turn-sources" open>
+    <summary class="sources-toggle"><svg class="sources-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true" focusable="false"><path d="M8 4h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.5"/><path d="M3 7v12a4 4 0 0 0 4 4h9M10 9h5m-5 4h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Sources <span class="sources-count">{{ result.citations|length }}</span></summary>
+    <div class="sources-content">
+    <p class="generated-at">Answer generated <time datetime="{{ result.generated_at }}">{{ answer_generated_at|date:"M j, Y, H:i T" }}</time></p>
+    {% for citation in result.citations %}
+        <details class="source-card">
+            <summary id="citation-{{ turn_id }}-{{ citation.number }}"><span class="source-number">[{{ citation.number }}]</span><span>{{ citation.title }}</span><span class="about-toggle" aria-hidden="true"></span></summary>
+            <div class="source-body">
+                {% if citation.source_reference %}<p class="source-reference">Reference: {{ citation.source_reference }}</p>{% endif %}
+                {% for excerpt in citation.excerpts %}
+                    <blockquote>{{ excerpt.quote|linebreaksbr }}</blockquote>
+                    <details class="passage-context"><summary>Read passage context{% if citation.excerpts|length > 1 %} {{ forloop.counter }}{% endif %}</summary><p>{{ excerpt.passage|linebreaksbr }}</p></details>
+                {% endfor %}
+            </div>
+        </details>
+    {% endfor %}
+    <p class="snapshot-note">Extracted text used for this answer. Saved records may have changed since then.</p>
+    </div>
+</details>

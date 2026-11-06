@@ -1,11 +1,12 @@
 # 4TheRecord
 
 Care information companion for CS 2340. The app implements **US3** profile-scoped retrieval and evidence-validated Gemini
-responses, plus **US2** natural-language questions through a staff conversation page.
+responses, plus **US2** natural-language questions and **US4** visible source citations
+through a staff conversation page.
 
 The existing PDF upload interface is preserved. The conversation page uses temporary
 staff access for synthetic-data testing; caregiver permissions belong to US13.
-Visible citation cards (US4) are next; their snapshots already exist in the backend.
+Replies include numbered citations and expandable extracted-text evidence.
 
 ## Local setup
 
@@ -179,7 +180,7 @@ its configured model; do not enter real patient information. Each question is
 independent. Enhanced conversation history lives only in the page, and a GET
 refresh clears it. With JavaScript disabled, the normal form shows the latest
 result; refreshing that POST may resubmit the question. Failed requests retain
-input for explicit retry. Source citation controls are the next story, US4.
+input for explicit retry. Numbered source links open the evidence behind each supported statement.
 
 Run server tests from `TheRecord/`: `../.venv/bin/python manage.py test`.
 The optional real-browser integration test uses Playwright and a disposable Django
@@ -220,3 +221,42 @@ not stream unvalidated model text. On failure, the sent question stays visible a
 its text returns to the composer only if you have not edited a new draft. Loading
 animation respects reduced-motion preferences. Limits and the independent-question/
 page-only-history explanation are available in “About this chat”.
+
+
+### US4: inspect an answer’s sources
+
+Each supported statement includes a compact numbered citation chip. Select one
+to open its evidence in a side panel, or use the quiet Sources control beneath
+the reply to inspect all sources. The panel shows saved titles/references and exact
+quotes without expanding the conversation. Escape, Close or the backdrop dismisses
+it and returns focus to the trigger. Expand “Read passage context” to inspect the full retrieved passage.
+Without JavaScript or dialog support, a native source disclosure remains available
+in the page; links target its source summaries and preserve the same evidence. Repeated use of one source shares one card within a
+turn, while different turns have independent citation anchors and snapshots.
+
+“Answer generated” describes when the answer was generated, not an appointment or
+source-update date. Evidence is the extracted text used at that time and may be
+outdated. References are plain text; there are no original-PDF downloads or page
+numbers because ingestion does not retain that provenance. No source-detail API,
+extra generation call, or persistent chat history is added.
+
+Missing-evidence and service-failure responses do not invent citations. Conflicting
+records retain their warning and opposing claims; partial replies keep their fixed
+unanswered-parts notice. Source links establish traceability, not clinical accuracy.
+
+Run both optional browser integrations with the existing Playwright setup:
+
+```sh
+RUN_BROWSER_TESTS=1 PLAYWRIGHT_MODULE="$PWD/.cache/browser-tests/node_modules/playwright" \
+  .venv/bin/python TheRecord/manage.py test knowledge.tests.test_chat_browser knowledge.tests.test_citation_browser knowledge.tests.test_chat_scroll_browser
+```
+
+Both use disposable databases and mock generation; no live Gemini calls are made.
+
+The chat uses a viewport-bounded frame: the conversation scrolls independently,
+while the header and composer stay in place. New replies enter with a short fade/
+rise transition. The log follows a response only when already near the latest
+message; reading an older reply preserves that position. Reduced-motion preferences
+disable entrance animation and smooth scrolling. The log itself is keyboard-focusable.
+
+Expanded synthetic fixtures and manual questions are in [the demo question guide](docs/demo-question-guide.md). They include ordinary profiles, an intentional appointment-time conflict and an empty-profile case. Seeding adds missing records without resetting edited documents.

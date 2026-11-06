@@ -8,7 +8,7 @@
     <div><h1>A question at a time.</h1><p class="profile-name">{{ profile.display_name }}</p></div>
     <img class="archive-mark" src="{% static 'knowledge/logo.svg' %}" width="64" height="64" alt="" aria-hidden="true">
 </header>
-<section class="conversation" aria-label="Conversation">
+<section class="conversation" aria-label="Conversation" tabindex="0">
     <div id="welcome" {% if turn_id %}hidden{% endif %}><p>What would you like to know?</p></div>
     <div id="transcript">{% if turn_id %}{% include 'knowledge/chat_turn.html' %}{% endif %}</div>
 </section>
@@ -30,4 +30,8 @@
     <p id="question-help">Each question is answered separately using saved records. Up to 2,000 characters. Conversation history is not saved.</p>
     <noscript><p>Refreshing after a submission may ask you to send your question again.</p></noscript>
 </details>
+<dialog id="sources-panel" class="evidence-dialog" aria-labelledby="sources-panel-title">
+    <header class="evidence-header"><h2 id="sources-panel-title">Sources</h2><button type="button" class="close-sources" aria-label="Close sources" title="Close sources">×</button></header>
+    <div class="evidence-content"></div>
+</dialog>
 {% endblock %}

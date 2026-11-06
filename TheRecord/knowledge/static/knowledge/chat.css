@@ -149,3 +149,102 @@ textarea::placeholder { color: #756553; opacity: 1; }
 .brand-mark { display: block; flex: none; }
 .archive-mark { display: block; flex: 0 0 64px; width: 64px; height: 64px; }
 @media (max-width: 700px) { .archive-mark { display: none; } }
+
+/* Evidence stays secondary to the conversation, available beside each claim. */
+.bubble .answer-claim + .answer-claim, .bubble .answer-notice { margin-top: 12px; }
+.bubble .answer-notice:first-of-type { margin-top: 0; margin-bottom: 10px; }
+.citation-link { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; min-height: 30px; padding: 0 3px; font-size: 16px; font-weight: 600; color: var(--green); text-decoration: none; border-radius: 5px; vertical-align: baseline; }
+.citation-link:hover { background: #c5d2bc; text-decoration: underline; }
+.turn-sources { max-width: 85%; margin-top: 16px; font-size: 16px; }
+.source-heading { color: #65513f; margin-bottom: 8px; }
+.generated-at { display: block; font-size: 14px; margin-top: 3px; }
+.source-heading > span[aria-hidden] { display: none; }
+.source-card { border-bottom: 1px solid #c6b49b; }
+.source-card > summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 8px; cursor: pointer; list-style: none; border-radius: 6px; scroll-margin-top: 16px; }
+.source-card > summary::-webkit-details-marker { display: none; }
+.source-card > summary::marker { content: ''; }
+.source-card > summary:hover { background: #ede1cd; }
+.source-card > summary > span:nth-child(2) { min-width: 0; }
+.source-number { color: var(--green); font-weight: 600; flex: none; }
+.source-body { padding: 4px 12px 16px; }
+.source-reference, .snapshot-note { color: #65513f; font-size: 14px; }
+.source-body blockquote { margin: 12px 0; padding: 10px 16px; border-left: 3px solid var(--orange); background: #f0e3cc; white-space: pre-wrap; }
+.passage-context > summary { cursor: pointer; min-height: 44px; padding: 8px 0; }
+.passage-context > p { margin: 8px 0 0; white-space: pre-wrap; }
+.snapshot-note { margin-top: 12px; }
+@media (max-width: 600px) { .turn-sources { max-width: 100%; } }
+
+.source-card > summary > .about-toggle { flex: none; margin-left: auto; }
+.source-card[open] > summary > .about-toggle::after { display: none; }
+.passage-context > summary { list-style: none; display: flex; align-items: center; gap: 12px; }
+.passage-context > summary::-webkit-details-marker { display: none; }
+.passage-context > summary::marker { content: ''; }
+.passage-context > summary::after { content: '+'; color: var(--green); font-size: 20px; }
+.passage-context[open] > summary::after { content: '−'; }
+
+/* Compact references in chat; full provenance lives in a focused evidence panel. */
+.citation-link { min-width: 24px; min-height: 24px; padding: 1px 5px; margin-left: 3px; border-radius: 7px; background: #ced9c4; font-size: 13px; line-height: 1.3; vertical-align: middle; }
+.turn-sources { margin-top: 9px; max-width: 100%; }
+.sources-toggle { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 6px 10px; border: 1px solid transparent; border-radius: 9px; list-style: none; cursor: pointer; color: #5e5344; font-size: 14px; }
+.sources-toggle::-webkit-details-marker { display: none; }
+.sources-toggle::marker { content: ''; }
+.sources-toggle:hover { background: #ede1cd; border-color: #d3c2a8; }
+.sources-count { font-size: 12px; color: #705e49; }
+.sources-content { font-size: 16px; overflow-wrap: anywhere; }
+.turn-sources[open] > .sources-content { margin-top: 12px; }
+.evidence-dialog:not([open]) { display: none; }
+.evidence-dialog { position: fixed; inset: 0 0 0 auto; display: flex; flex-direction: column; width: min(440px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0; border-left: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); box-shadow: -8px 0 32px #3b30281a; }
+.evidence-dialog::backdrop { background: #3b302830; }
+.evidence-header { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 18px 22px; border-bottom: 1px solid #c6b49b; }
+.evidence-header h2 { margin: 0; font: 28px/1.3 var(--display-font); font-weight: 400; }
+.close-sources { width: 44px; min-height: 44px; padding: 0; border: 0; box-shadow: none; background: transparent; font-size: 28px; border-radius: 8px; }
+.close-sources:hover { background: #ede1cd !important; }
+.evidence-content { overflow-y: auto; min-height: 0; padding: 20px 22px; }
+.evidence-content .generated-at { margin: 0 0 18px; }
+.evidence-content .source-card > summary { font-size: 18px; }
+.evidence-content .source-body { padding-left: 4px; padding-right: 4px; }
+.evidence-content blockquote, .evidence-content .passage-context p { font-size: 18px; line-height: 1.55; }
+.evidence-content .snapshot-note { padding-top: 16px; border-top: 1px solid #c6b49b; margin-top: 22px; }
+@media (max-width: 600px) { .evidence-dialog { width: 100vw; border-left: 0; } }
+
+html.sources-panel-open { overflow: hidden; }
+
+.sources-icon { flex: none; }
+.sources-content > .source-card:last-of-type { border-bottom: 0; }
+
+/* The application frame stays still; only the message history scrolls. */
+.chat-page { display: flow-root; height: 100dvh; overflow: hidden; }
+.chat-page .shell { height: calc(100dvh - 64px); min-height: 0; }
+.chat-page .shell > header, .chat-page .shell > footer { flex: none; }
+.chat-page main { display: flex; flex-direction: column; min-height: 0; padding-top: 22px; padding-bottom: 16px; }
+.chat-page .chat-heading { flex: none; padding-bottom: 12px; }
+.chat-page .conversation { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #bbaa91 transparent; padding: 20px 8px 24px 0; }
+.chat-page #question-form { flex: none; margin-top: 12px; }
+.chat-page .composer textarea { resize: none; }
+.chat-page .chat-about { flex: none; max-height: 24dvh; overflow-y: auto; }
+@keyframes message-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.message-sending > .question { animation: message-enter .16s ease-out; }
+.reply-arriving > .answer, .reply-arriving > .turn-sources { animation: message-enter .22s cubic-bezier(.2,.7,.2,1); }
+@media (prefers-reduced-motion: reduce) {
+  .message-sending > .question, .reply-arriving > .answer, .reply-arriving > .turn-sources { animation: none; }
+}
+@media (max-width: 600px) {
+  .chat-page .shell { height: calc(100dvh - 32px); }
+  .chat-page main { padding-top: 16px; padding-bottom: 12px; }
+}
+@media (max-height: 650px) {
+  .chat-page .shell { height: calc(100dvh - 16px); margin-top: 8px; margin-bottom: 8px; }
+  .chat-page .title-bar { padding-top: 4px; padding-bottom: 4px; }
+  .chat-page .title-bar a { font-size: 22px; }
+  .chat-page .brand-mark { width: 24px; height: 24px; }
+  .chat-page nav { padding-top: 4px; padding-bottom: 4px; }
+  .chat-page main { padding-top: 10px; padding-bottom: 10px; }
+  .chat-page .chat-heading { padding-bottom: 8px; }
+  .chat-page .archive-mark { display: none; }
+  .chat-page .chat-heading h1 { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .chat-page .conversation { padding-top: 12px; padding-bottom: 12px; }
+  .chat-page #question-form { margin-top: 8px; }
+  .chat-page .composer textarea { height: 80px; min-height: 80px; padding: 12px 80px 12px 16px; }
+  .chat-page .chat-about { margin-top: 4px; max-height: 96px; }
+  .chat-page footer { font-size: 14px; padding-top: 6px; padding-bottom: 6px; }
+}
