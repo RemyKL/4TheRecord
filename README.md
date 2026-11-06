@@ -1,11 +1,11 @@
 # 4TheRecord
 
-Care information companion for CS 2340. The current branch implements **US3**:
-profile-scoped document retrieval and evidence-validated Gemini responses.
+Care information companion for CS 2340. The app implements **US3** profile-scoped retrieval and evidence-validated Gemini
+responses, plus **US2** natural-language questions through a staff conversation page.
 
-The existing PDF upload interface is preserved. The conversation interface (US2)
-and visible citation cards (US4) are next; this branch exposes their backend result
-contract without adding a public question endpoint.
+The existing PDF upload interface is preserved. The conversation page uses temporary
+staff access for synthetic-data testing; caregiver permissions belong to US13.
+Visible citation cards (US4) are next; their snapshots already exist in the backend.
 
 ## Local setup
 
@@ -79,7 +79,7 @@ existing uploader. The CLI is a trusted developer tool, not an end-user access c
 ## Backend boundaries
 
 `knowledge.rag.service.answer_question(profile_id, question)` returns an immutable
-`AnswerResult`. Future web callers must authorize the selected profile before calling it.
+`AnswerResult`. Web callers must authorize the selected profile before calling it.
 `knowledge.rag.prompts.build_prompt` is the extension point for Vedant's US8 prompt
 selection; this implementation uses one static grounding policy.
 

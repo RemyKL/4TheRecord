@@ -9,6 +9,11 @@
   const errors = document.querySelector('#question-errors');
   let pending = false;
 
+  input.addEventListener('input', () => {
+    input.removeAttribute('aria-invalid');
+    errors.replaceChildren();
+  });
+
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (pending) return;
@@ -17,7 +22,7 @@
     const payload = new FormData(form);
     pending = true;
     button.disabled = true;
-    form.setAttribute('aria-busy', 'true');
+    button.setAttribute('aria-busy', 'true');
     errors.replaceChildren();
     input.removeAttribute('aria-invalid');
     status.textContent = 'Looking in the saved information…';
@@ -42,15 +47,23 @@
         if (input.value === submitted) input.value = '';
         status.textContent = 'Response added to the conversation.';
       } else {
-        if (response.status === 400) input.setAttribute('aria-invalid', 'true');
-        status.textContent = 'Your question could not be answered. Read the response above; you can edit your question and try again.';
+        if (response.status === 400) {
+          const correction = turn.querySelector('.answer p')?.textContent || 'Check your question and try again.';
+          if (input.value === submitted) {
+            input.setAttribute('aria-invalid', 'true');
+            errors.textContent = correction;
+          }
+          status.textContent = `The submitted question needs a correction: ${correction}`;
+        } else {
+          status.textContent = 'Your question could not be answered. Read the response above; you can edit your question and try again.';
+        }
       }
     } catch {
       status.textContent = 'Your question could not be answered. Check your connection or staff sign-in, then try again.';
     } finally {
       pending = false;
       button.disabled = false;
-      form.removeAttribute('aria-busy');
+      button.removeAttribute('aria-busy');
     }
   });
 })();

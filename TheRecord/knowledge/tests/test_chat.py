@@ -84,3 +84,11 @@ class ChatTests(TestCase):
         self.assertContains(self.client.get("/"), self.url)
         self.client.logout()
         self.assertNotContains(self.client.get("/"), self.url)
+
+    @patch('knowledge.chat_views.answer_question')
+    def test_token_limit_is_associated_with_question_field(self, service):
+        service.return_value = AnswerResult('invalid_input', reason_code='question_token_limit')
+        response = self.client.post(self.url, {'question': 'A long token-heavy question'})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('question', response.context['form'].errors)
+        self.assertContains(response, 'aria-invalid="true"', status_code=400)

@@ -37,14 +37,17 @@ def profile_chat(request, profile_id):
     code = 200
     if request.method == "POST":
         if form.is_valid():
-            result = answer_question(profile.pk, form.cleaned_data["question"])
+            question = form.cleaned_data["question"]
+            result = answer_question(profile.pk, question)
             code = STATUS_CODES[result.status]
             message = result.answer
             if result.status == "knowledge_not_ready":
                 message = "The documents aren't ready to search. Ask an administrator to prepare them."
             elif result.status == "invalid_input":
                 message = "Your question is too long to process. Try a shorter, self-contained question."
-            context.update(result=result, turn_id=result.turn_id, question=form.cleaned_data["question"],
+            if result.status == "invalid_input":
+                form.add_error("question", message)
+            context.update(result=result, turn_id=result.turn_id, question=question,
                            answer=message, label=LABELS[result.status], success=code == 200)
         else:
             code = 400
