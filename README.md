@@ -258,3 +258,5 @@ while the header and composer stay in place. New replies enter with a short fade
 rise transition. The log follows a response only when already near the latest
 message; reading an older reply preserves that position. Reduced-motion preferences
 disable entrance animation and smooth scrolling. The log itself is keyboard-focusable.
+
+Expanded synthetic fixtures and manual questions are in [the demo question guide](docs/demo-question-guide.md). They include ordinary profiles, an intentional appointment-time conflict and an empty-profile case. Seeding adds missing records without resetting edited documents.
