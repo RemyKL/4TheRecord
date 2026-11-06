@@ -10,23 +10,28 @@ from knowledge.rag.retrieval import retrieve
 from knowledge.rag.service import answer_question
 
 
-def load_cases():
-    return json.loads(Path(__file__).with_name("cases.json").read_text())
+def load_cases(suite="acceptance"):
+    if suite not in {"acceptance", "regression"}:
+        raise ValueError("Unknown evaluation suite")
+    filename = "cases.json" if suite == "acceptance" else "regressions.json"
+    return json.loads(Path(__file__).with_name(filename).read_text())
 
 
 def score_answer(case, result, source_ids=None):
     text = " ".join(claim.text for claim in result.claims).casefold()
-    # Conservative evidence check: correct facts with unrelated real quotes must
-    # not pass. Legitimate shorter quotes may require explicit human adjudication.
+    # Verify each expected fact against its claim, cited source, exact quote and
+    # passage context. Several short quotes may support facts from the same span.
     def supports(gold):
         citations = [citation for citation in result.citations
-                     if citation.source_id == (source_ids or {}).get(gold["key"])
-                     and any(gold["quote"].casefold() in excerpt.quote.casefold()
-                             for excerpt in citation.excerpts)]
+                     if citation.source_id == (source_ids or {}).get(gold["key"])]
         groups = gold.get("supports", case["required"])
         return bool(citations) and all(any(
             citation.number in claim.citation_numbers
             and any(option.casefold() in claim.text.casefold() for option in group)
+            and any(gold["quote"].casefold() in excerpt.passage.casefold()
+                    and any(option.casefold() in excerpt.quote.casefold()
+                            and option.casefold() in gold["quote"].casefold() for option in group)
+                    for excerpt in citation.excerpts)
             for citation in citations for claim in result.claims
         ) for group in groups)
     gold_supported = all(supports(gold) for gold in case.get("gold", []))
@@ -45,8 +50,8 @@ def selected_cases_passed(report, *, live):
     )
 
 
-def run_cases(embedder, *, live=False, case_ids=(), delay=13, emit=print):
-    fixture = load_cases()
+def run_cases(embedder, *, live=False, case_ids=(), delay=13, emit=print, suite="acceptance"):
+    fixture = load_cases(suite)
     selected = [case for case in fixture["cases"] if not case_ids or case["id"] in case_ids]
     if case_ids and set(case_ids) - {case["id"] for case in selected}:
         raise ValueError("Unknown evaluation case")
@@ -92,9 +97,11 @@ def run_cases(embedder, *, live=False, case_ids=(), delay=13, emit=print):
             # Don't waste quota after operational failure. Leave remaining cases explicitly unrun.
             break
     answerable = [entry for entry in results if entry["kind"] == "answerable"]
+    minimum_correct = 9 if suite == "acceptance" else len(answerable)
+    complete = len(results) == len(fixture["cases"])
     retrieval_passed = (
-        len(results) == 20 and all(entry["profile_isolation"] for entry in results)
-        and sum(entry["retrieval_support"] for entry in answerable) >= 9
+        complete and all(entry["profile_isolation"] for entry in results)
+        and sum(entry["retrieval_support"] for entry in answerable) >= minimum_correct
         and all(entry["retrieval_support"] for entry in results if entry["kind"] == "conflict")
     )
     live_passed = None
@@ -103,7 +110,7 @@ def run_cases(embedder, *, live=False, case_ids=(), delay=13, emit=print):
         allowed_abstentions = all(entry["answer_check"] or (
             entry["answer"]["status"] == "insufficient_evidence" and not entry["answer"]["claims"]
         ) for entry in answerable)
-        live_passed = (retrieval_passed and correct >= 9 and allowed_abstentions
+        live_passed = (retrieval_passed and correct >= minimum_correct and allowed_abstentions
                        and all(entry["answer_check"] for entry in results if entry["kind"] != "answerable"))
-    return {"fixture_version": fixture["version"], "complete": len(results) == 20,
+    return {"fixture_version": fixture["version"], "suite": suite, "complete": complete,
             "retrieval_passed": retrieval_passed, "live_passed": live_passed, "results": results}

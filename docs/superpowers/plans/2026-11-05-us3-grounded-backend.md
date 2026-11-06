@@ -132,3 +132,11 @@ requires configured Gemini. Gold data is source facts/quotes and required/forbid
   embed assumptions about colors or typography in the service contract.
 
 Execution record (2026-11-06): US3 backend/commands/evaluator implemented; 52 deterministic tests and real 20-case retrieval checks pass. Live acceptance was attempted and is INCOMPLETE because Google returned upstream 503/504 on structured and minimal requests. No live answer accuracy claim is made. Independent review corrections and setup details are in docs/us3-validation.md.
+
+Recovery record (2026-11-06): same key works with free-tier Flash-Lite. The final
+default is 3.5 Flash-Lite after 3.1 exposed two semantic failures. Tightened the static
+grounding policy, retained failures as regressions, and replaced their acceptance
+questions before testing. 53 deterministic tests pass. All 20 fresh v2 cases now have
+validated outcomes across 18 initial answers plus two resumed after a provider 503; this was not one
+uninterrupted successful run. Three targeted regressions also passed. See the detailed
+validation record for original failures, source/quote checks and remaining limits.

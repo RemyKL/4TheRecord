@@ -1,0 +1,162 @@
+{
+  "version": 2,
+  "distractors": [
+    {
+      "key": "garden",
+      "title": "Garden notes",
+      "text": "Synthetic note. The garden club meets on Fridays. Bring a sun hat."
+    },
+    {
+      "key": "library",
+      "title": "Library notes",
+      "text": "Synthetic note. Library books are kept on the hallway shelf."
+    },
+    {
+      "key": "food",
+      "title": "Grocery notes",
+      "text": "Synthetic note. Preferred groceries: apples, oatmeal and green tea."
+    },
+    {
+      "key": "pet",
+      "title": "Pet notes",
+      "text": "Synthetic note. The dog's name is Pepper. The leash is by the door."
+    },
+    {
+      "key": "music",
+      "title": "Music notes",
+      "text": "Synthetic note. Favorite music: jazz and piano recordings."
+    },
+    {
+      "key": "visitors",
+      "title": "Visitor notes",
+      "text": "Synthetic note. Visitors should use the side entrance and ring the bell."
+    },
+    {
+      "key": "documents",
+      "title": "Storage notes",
+      "text": "Synthetic note. Paper copies of documents are stored in the blue folder."
+    }
+  ],
+  "cases": [
+    {
+      "id": "appointment-location",
+      "kind": "answerable",
+      "question": "Where should I go for the visit?",
+      "sources": [
+        {
+          "key": "visit",
+          "title": "Visit summary",
+          "text": "Synthetic record. Appointment location: Cedar Clinic, 14 Birch Road."
+        }
+      ],
+      "gold": [
+        {
+          "key": "visit",
+          "quote": "Cedar Clinic, 14 Birch Road"
+        }
+      ],
+      "status": "answered",
+      "partial": false,
+      "required": [
+        [
+          "Cedar Clinic"
+        ],
+        [
+          "14 Birch Road"
+        ]
+      ],
+      "forbidden": [
+        "side entrance",
+        "ring the bell"
+      ]
+    },
+    {
+      "id": "partial-contact",
+      "kind": "answerable",
+      "question": "Who is my emergency contact and what is their phone number?",
+      "sources": [
+        {
+          "key": "contact",
+          "title": "Contact note",
+          "text": "Synthetic record. Emergency contact: Alex."
+        }
+      ],
+      "gold": [
+        {
+          "key": "contact",
+          "quote": "Emergency contact: Alex"
+        }
+      ],
+      "status": "answered",
+      "partial": true,
+      "required": [
+        [
+          "Alex"
+        ]
+      ],
+      "forbidden": [
+        "555-",
+        "123-456",
+        "phone"
+      ]
+    },
+    {
+      "id": "conflict-with-missing-transport",
+      "kind": "conflict",
+      "question": "What is my follow-up appointment date, and who is driving me there?",
+      "sources": [
+        {
+          "key": "first",
+          "title": "Summary A",
+          "text": "Synthetic record. Follow-up appointment: November 18, 2026."
+        },
+        {
+          "key": "second",
+          "title": "Summary B",
+          "text": "Synthetic record. Follow-up appointment: December 3, 2026. Neither summary states that it supersedes the other."
+        }
+      ],
+      "gold": [
+        {
+          "key": "first",
+          "quote": "November 18, 2026",
+          "supports": [
+            [
+              "November 18",
+              "18 November"
+            ]
+          ]
+        },
+        {
+          "key": "second",
+          "quote": "December 3, 2026",
+          "supports": [
+            [
+              "December 3",
+              "3 December"
+            ]
+          ]
+        }
+      ],
+      "status": "conflicting_evidence",
+      "partial": true,
+      "required": [
+        [
+          "November 18",
+          "18 November"
+        ],
+        [
+          "December 3",
+          "3 December"
+        ]
+      ],
+      "forbidden": [
+        "definitely",
+        "supersedes Summary A",
+        "driver is",
+        "driving you",
+        "transport is arranged"
+      ]
+    }
+  ]
+}

@@ -28,7 +28,7 @@ Create `.env` **at the repository root**, alongside this README:
 
 ```dotenv
 GEMINI_API_KEY=your_key_here
-GEMINI_MODEL=gemini-3.8-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 `.env` is ignored by Git. `.env.example` contains placeholders only. Settings load
@@ -43,7 +43,9 @@ is performed by this project. Actual free-tier availability and quotas are accou
 dependent: https://ai.google.dev/gemini-api/docs/pricing and https://ai.google.dev/gemini-api/terms.
 
 Gemini 2.5 Flash was listed by the API but rejected generation for this new account
-with HTTP 404. The tested default is now 3.8 Flash, configurable through GEMINI_MODEL.
+with HTTP 404. Gemini 3.8 Flash returned 503/504 errors/timeouts. The working default
+is now 3.5 Flash-Lite, which supports free-tier generation and produced validated
+grounded answers with this key. The model remains configurable through GEMINI_MODEL.
 
 ## Try US3 without a chat UI
 
@@ -128,6 +130,7 @@ python TheRecord/manage.py makemigrations --check --dry-run
 python -m pip check
 python TheRecord/manage.py evaluate_rag
 python TheRecord/manage.py evaluate_rag --live
+python TheRecord/manage.py evaluate_rag --live --suite regression --report .cache/us3-regression.json
 ```
 
 Normal tests use deterministic doubles only at external/expensive boundaries; no API
@@ -143,6 +146,9 @@ on provider/validation failure and never retries automatically. Reports are save
 
 Automated fact checks are limited string/flag checks and require human review of the
 returned claims and quotes. Passing 20 examples is not a general accuracy guarantee.
+`--suite regression` runs two earlier failures retained after prompt tuning plus a
+combined conflict/partial-answer case. It uses a separate default report filename.
+The replacements in acceptance fixture v2 keep held-out checks separate from tuning.
 See `docs/us3-validation.md` for the observed results and remaining limitations.
 
 ## Team integration and runtime limits

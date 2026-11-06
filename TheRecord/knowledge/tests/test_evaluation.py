@@ -59,3 +59,16 @@ class EvaluationScoringTests(SimpleTestCase):
             AnswerClaim("November 18", (1,)), AnswerClaim("December 3", (2,)),
         ), citations=citations)
         self.assertTrue(score_answer(case, correct, {"first": 1, "second": 2}))
+
+    def test_separate_exact_quotes_can_support_two_facts_from_one_source(self):
+        from knowledge.evaluation.runner import score_answer
+        from knowledge.rag.contracts import CitationSnapshot, CitationExcerpt
+        case = {"status": "answered", "partial": False, "required": [["community shuttle"], ["9:15"]],
+                "forbidden": [], "gold": [{"key": "transport", "quote": "community shuttle. Pickup time: 9:15 AM"}]}
+        passage = "Ride: community shuttle. Pickup time: 9:15 AM."
+        claims = (AnswerClaim("Ride: community shuttle.", (1,)), AnswerClaim("Pickup time: 9:15 AM.", (1,)))
+        excerpts = (CitationExcerpt("Ride: community shuttle.", passage), CitationExcerpt("Pickup time: 9:15 AM.", passage))
+        citation = CitationSnapshot(1, 73, "digest", "Transport", "transport.txt", excerpts)
+        self.assertTrue(score_answer(case, AnswerResult("answered", claims=claims, citations=(citation,)), {"transport": 73}))
+        incomplete = CitationSnapshot(1, 73, "digest", "Transport", "transport.txt", excerpts[:1])
+        self.assertFalse(score_answer(case, AnswerResult("answered", claims=claims, citations=(incomplete,)), {"transport": 73}))

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "distractors": [
     {
       "key": "garden",
@@ -74,33 +74,36 @@
       ]
     },
     {
-      "id": "appointment-location",
+      "id": "physiotherapy-address",
       "kind": "answerable",
-      "question": "Where should I go for the visit?",
+      "question": "What address is listed for my physiotherapy visit?",
       "sources": [
         {
           "key": "visit",
-          "title": "Visit summary",
-          "text": "Synthetic record. Appointment location: Cedar Clinic, 14 Birch Road."
+          "title": "Physiotherapy note",
+          "text": "Synthetic record. Physiotherapy visit location: Harbor Centre, 82 Elm Avenue."
         }
       ],
       "gold": [
         {
           "key": "visit",
-          "quote": "Cedar Clinic, 14 Birch Road"
+          "quote": "Harbor Centre, 82 Elm Avenue"
         }
       ],
       "status": "answered",
       "partial": false,
       "required": [
         [
-          "Cedar Clinic"
+          "Harbor Centre"
         ],
         [
-          "14 Birch Road"
+          "82 Elm Avenue"
         ]
       ],
-      "forbidden": []
+      "forbidden": [
+        "side entrance",
+        "ring the bell"
+      ]
     },
     {
       "id": "care-contact",
@@ -252,32 +255,35 @@
       ]
     },
     {
-      "id": "partial-contact",
+      "id": "partial-pharmacy",
       "kind": "answerable",
-      "question": "Who is my emergency contact and what is their phone number?",
+      "question": "What is my pharmacy's name and its opening time?",
       "sources": [
         {
-          "key": "contact",
-          "title": "Contact note",
-          "text": "Synthetic record. Emergency contact: Alex."
+          "key": "pharmacy",
+          "title": "Pharmacy note",
+          "text": "Synthetic record. Pharmacy: Brook Pharmacy."
         }
       ],
       "gold": [
         {
-          "key": "contact",
-          "quote": "Emergency contact: Alex"
+          "key": "pharmacy",
+          "quote": "Brook Pharmacy"
         }
       ],
       "status": "answered",
       "partial": true,
       "required": [
         [
-          "Alex"
+          "Brook Pharmacy"
         ]
       ],
       "forbidden": [
-        "555-",
-        "123-456"
+        "not recorded",
+        "not provided",
+        "not state",
+        "unknown",
+        "unavailable"
       ]
     },
     {

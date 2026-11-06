@@ -21,6 +21,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--live", action="store_true")
+        parser.add_argument("--suite", choices=("acceptance", "regression"), default="acceptance")
         parser.add_argument("--case", action="append", default=[], dest="case_ids")
         parser.add_argument("--delay", type=float, default=13, help="Seconds between live cases (no retries).")
         parser.add_argument("--report", default="")
@@ -31,15 +32,16 @@ class Command(BaseCommand):
             raise CommandError("Delay must be nonnegative")
         if options["live"] and not settings.GEMINI_API_KEY:
             raise CommandError("Set GEMINI_API_KEY in the ignored root .env before using --live")
-        report_path = Path(options["report"] or settings.BASE_DIR.parent / ".cache" /
-                           ("us3-live.json" if options["live"] else "us3-retrieval.json")).resolve()
+        report_prefix = "us3-regression" if options["suite"] == "regression" else "us3"
+        report_name = report_prefix + ("-live.json" if options["live"] else "-retrieval.json")
+        report_path = Path(options["report"] or settings.BASE_DIR.parent / ".cache" / report_name).resolve()
         if not options["isolated_worker"]:
             # Separate process/database avoids touching existing records or holding
             # a transaction open while a provider request is in flight.
             with tempfile.TemporaryDirectory(prefix="4therecord-eval-") as directory:
                 env = {**os.environ, "RAG_EVALUATION_DB": str(Path(directory) / "evaluation.sqlite3")}
                 command = [sys.executable, str(settings.BASE_DIR / "manage.py"), "evaluate_rag",
-                           "--isolated-worker", "--delay", str(options["delay"]), "--report", str(report_path)]
+                           "--isolated-worker", "--suite", options["suite"], "--delay", str(options["delay"]), "--report", str(report_path)]
                 if options["live"]:
                     command.append("--live")
                 for case_id in options["case_ids"]:
@@ -61,7 +63,7 @@ class Command(BaseCommand):
             embedder.encode_query("Synthetic warm-up")
             warmup = time.perf_counter() - start
             report = run_cases(embedder, live=options["live"], case_ids=options["case_ids"],
-                               delay=options["delay"], emit=self.stdout.write)
+                               delay=options["delay"], emit=self.stdout.write, suite=options["suite"])
         except (RAGError, ValueError) as exc:
             raise CommandError(exc.reason if isinstance(exc, RAGError) else str(exc)) from None
         memory = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss

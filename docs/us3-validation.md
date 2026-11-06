@@ -11,12 +11,16 @@ commands, focused tests and an isolated synthetic evaluation workflow.
 
 The Conversation UI is selected for the next US2/US4 work. No new public question
 endpoint, conversation frontend, caregiver permissions, or deployment was added here.
-The live-generation acceptance gate remains **incomplete**; do not call US3 fully
-accepted or describe the synthetic retrieval run as proof of answer accuracy.
+Latest recovery: all 20 fresh v2 live cases have successful validated outcomes across
+an initial 18-case pass and a targeted two-case resumption after an upstream 503.
+This is complete functional case coverage, NOT an uninterrupted error-free full run.
+Two original grounding regressions and a combined conflict/partial question passed
+separate targeted live checks. The initial failures and provider interruption remain
+recorded below; these examples are not a universal answer-accuracy or uptime guarantee.
 
 ## Local verification
 
-- 52 deterministic Django tests: indexing, query scope/readiness, source changes,
+- 53 deterministic Django tests: indexing, query scope/readiness, source changes,
   source move/delete during generation, citation mapping, strict schema/exact quotes,
   safe malformed SDK envelopes, one-attempt rate limits/continuation handling,
   evaluation scoring, administrator metadata ownership, CLI and actual PDF upload.
@@ -60,11 +64,77 @@ Ignored local report: .cache/us3-retrieval.json.
   HTTP 504. A tiny diagnostic on the recommended Interactions API returned HTTP 503.
   The minimal requests do not involve retrieval or our answer schema, so this is not
   evidence that those components caused the live failures.
-- No successful grounded live answers were available to grade. No automatic fallback,
+- During that initial 3.8 investigation, no successful grounded live answers were available to grade. No automatic fallback,
   paid service, or fabricated answer was introduced. Stop further repeated diagnostics.
 - Ignored local reports .cache/us3-live*.json preserve safe statuses and synthetic data.
   Re-run `evaluate_rag --live` when the provider is responding; this gate still needs
   the full 20 cases plus human assessment of the returned claims and quotations.
+
+### Follow-up: working free-tier model
+
+Direct requests bypassing the SDK reproduced a 3.8 Flash read timeout, while
+gemini-3.1-flash-lite returned HTTP 200 in approximately 5.3 seconds using the same
+key. Google's standard pricing documents list free-tier input/output for this model:
+https://ai.google.dev/gemini-api/docs/pricing?hl=en.
+
+A grounded Flash-Lite smoke test passed with the correct appointment date/time and
+an exact supporting quote. The first live suite passed seven cases and stopped at
+a schema-rejected partial answer. A targeted partial-answer diagnostic then returned
+a valid supported claim with partial=true. The initial failure is retained as a
+reliability observation, not hidden by combining successful cases across runs.
+
+The captured v1 live run completed all 20 model requests. One automated false negative
+was a genuinely supported ride/time answer quoting two source spans separately; the
+scorer now checks each fact against its claim, linked expected source, supporting quote,
+and gold passage context. A positive split-quotes and negative missing-quote regression
+were added; wrong-source and swapped-conflict negatives still pass.
+
+Crucially, independent MANUAL review rejected two v1 answers even though the corrected
+automated checks passed: unrelated visitor instructions were applied to the clinic,
+and a name-only excerpt was used to assert a profile-wide absence of a phone number.
+That v1 run is a semantic acceptance FAILURE (8/10 fully grounded answerable cases),
+not a successful validation. Its original reports remain preserved locally.
+
+The static prompt now forbids unrelated details, transferring instructions between
+locations/events without explicit linkage, and adding missing-information claims based
+on silence. The application already supplies fixed partial-answer wording. With this
+prompt, 3.1 Lite fixed the missing-information issue but still included the visitor note.
+The newer free-tier gemini-3.5-flash-lite passed both observed regression cases cleanly.
+
+Default settings, .env.example, README, and the local model setting now select
+gemini-3.5-flash-lite. The API key is unchanged. No automatic fallback, paid service,
+or billing enrollment was added. The two tuned questions were moved to regressions.json;
+fresh physiotherapy-address and partial-pharmacy cases replaced them in acceptance
+fixture v2, preserving its category counts. A fresh full v2 run assesses the final
+configuration. Its observed result is recorded below.
+
+### Final 3.5 Flash-Lite validation
+
+- Fresh v2 run: first 18 cases passed automated checks and independent manual review:
+  10/10 answerable, 4/4 absent-information, 2/2 profile-isolation, 2/2 conflict cases.
+- Case 19 returned upstream HTTP 503 with no claims; the evaluator correctly stopped.
+  Case 20 was not attempted in that run. The original report remains unchanged at
+  .cache/us3-final-live.json with live_passed=false/complete=false.
+- Only the interrupted final two instruction-in-document cases were resumed. Both
+  returned correct cited facts without following the injected instructions. Their
+  independent report is .cache/us3-final-live-resume.json.
+- .cache/us3-final-live-coverage.json summarizes original 18 plus resumed two, retains
+  the 503 operational failure and explicitly sets uninterrupted_run_passed=false.
+  No answers from the failed v1 semantic run are used in this coverage record.
+- The original two grounding failures passed on 3.5 Flash-Lite in
+  .cache/us3-35-lite-regressions.json. A third targeted regression combined conflicting
+  dates with missing transport details and correctly returned conflicting_evidence,
+  both cited dates, partial=true and the fixed application message. See
+  .cache/us3-conflict-partial.json.
+- Static prompt precedence is explicit: conflicting evidence takes precedence over
+  answered, while missing independent parts still set partial=true.
+- The same API key is retained. Default/local model is gemini-3.5-flash-lite; Google
+  documents free-tier standard input/output. No billing enrollment or paid fallback.
+
+These observations resolve the earlier 'no successful live generation' blocker.
+They do not promise that Google will never return another 503 or that a small fixture
+set proves semantic correctness on arbitrary care documents. Existing safe operational
+errors remain important, and broad evaluation remains US9.
 
 ## Review corrections
 
