@@ -84,8 +84,6 @@ h1 { font-family: var(--display-font); font-weight: 400; letter-spacing: -.035em
 .chat-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid #baa58a; padding-bottom: 20px; }
 .chat-heading h1 { margin: 0 0 8px; font-size: 36px; }
 .profile-name { margin: 0; font-size: 16px; }
-.archive-mark { flex: 0 0 76px; width: 76px; height: 76px; border: 1px solid #9c6b39; border-radius: 50%; display: flex; flex-direction: column; justify-content: center; align-items: center; font: 36px/1 var(--display-font); color: var(--orange); transform: rotate(8deg); }
-.archive-mark span { font: 11px/1.8 'Trebuchet MS', Arial, sans-serif; color: var(--ink); }
 #welcome { color: #6b5a49; font: 24px/1.4 var(--display-font); text-align: center; padding: 64px 12px; }
 .conversation { min-height: 260px; padding-top: 28px; }
 .bubble { border-radius: 13px; padding: 14px 18px; }
@@ -145,3 +143,9 @@ textarea::placeholder { color: #756553; opacity: 1; }
 .chat-page .conversation { min-height: clamp(120px, 18vh, 220px); padding: 16px 0 24px; }
 .chat-page #welcome { padding: 24px 12px; }
 .send-arrow, .send-spinner { flex: none; }
+
+/* Approved padded record mark: one SVG shared by wordmark, chat and favicon. */
+.title-bar a { display: inline-flex; align-items: center; gap: 11px; }
+.brand-mark { display: block; flex: none; }
+.archive-mark { display: block; flex: 0 0 64px; width: 64px; height: 64px; }
+@media (max-width: 700px) { .archive-mark { display: none; } }

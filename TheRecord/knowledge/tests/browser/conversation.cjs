@@ -13,6 +13,14 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await context.addCookies([{name:'sessionid', value:process.env.CHAT_TEST_SESSION, url:new URL('/',process.env.CHAT_TEST_URL).href}]);
     const page = await context.newPage();
     await page.goto(process.env.CHAT_TEST_URL);
+    assert.equal(await page.locator('.brand-mark').evaluate(img => img.complete && img.naturalWidth > 0),true,'shared SVG logo loads');
+    assert.equal(await page.locator('.archive-mark').evaluate(img => img.complete && img.naturalWidth > 0),true,'chat uses the approved SVG mark');
+    const brandMark = page.locator('.brand-mark');
+    for (const size of [16,24,48]) {
+      await brandMark.evaluate((img, value) => {img.width = value; img.height = value;},size);
+      await brandMark.screenshot({path:`/tmp/4therecord-logo-${size}.png`});
+    }
+    await brandMark.evaluate(img => {img.width = 32; img.height = 32;});
     await page.setViewportSize({width:1280,height:800});
     const emptyLayout = await page.evaluate(() => ({page:document.documentElement.scrollHeight, viewport:innerHeight, input:document.querySelector('textarea').scrollHeight, inputHeight:document.querySelector('textarea').clientHeight}));
     assert.ok(emptyLayout.page <= emptyLayout.viewport, `empty chat fits desktop viewport: ${JSON.stringify(emptyLayout)}`);

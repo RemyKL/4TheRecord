@@ -112,3 +112,12 @@ same pending spinner. Browser checks cover no empty-page overflow at 1280x800 an
 large touch target, and existing loading/error/keyboard/mobile/fallback behavior.
 The layout regression first failed at 834px, then passed with the fix. Explicit
 browser integration passes; server suite remains 68 passed plus one optional skip.
+
+## Approved logo
+
+Replaced the chat stamp with the approved padded orange 4 on an espresso circle,
+reconstructed as a two-shape SVG without font dependencies. The same SVG is used
+beside the shared wordmark and as the favicon. Logo images are decorative beside
+the visible brand name, avoiding duplicate accessible names. Rendered and inspected
+at 16, 24 and 48px, plus header/chat contexts. Existing browser integration and
+viewport/mobile checks pass; Django suite remains 68 passed plus one optional skip.

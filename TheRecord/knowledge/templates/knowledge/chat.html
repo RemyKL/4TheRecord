@@ -6,7 +6,7 @@
 {% block content %}
 <header class="chat-heading">
     <div><h1>A question at a time.</h1><p class="profile-name">{{ profile.display_name }}</p></div>
-    <span class="archive-mark" aria-hidden="true">4<span>the record</span></span>
+    <img class="archive-mark" src="{% static 'knowledge/logo.svg' %}" width="64" height="64" alt="" aria-hidden="true">
 </header>
 <section class="conversation" aria-label="Conversation">
     <div id="welcome" {% if turn_id %}hidden{% endif %}><p>What would you like to know?</p></div>
