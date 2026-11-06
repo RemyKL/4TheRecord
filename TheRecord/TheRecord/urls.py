@@ -23,6 +23,7 @@ from knowledge.chat_views import profile_chat
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("documents/", views.documents, name="documents"),
     path("upload/", views.upload_document, name="upload_document"),
     path("care-profiles/<int:profile_id>/chat/", profile_chat, name="profile_chat"),
     path("admin/", admin.site.urls),

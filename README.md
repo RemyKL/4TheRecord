@@ -66,7 +66,7 @@ python TheRecord/manage.py createsuperuser
 python TheRecord/manage.py runserver
 ```
 
-Visit `/admin/` to create the profile and `/` to upload a text-based PDF. Then run
+Visit `/admin/` to create the profile and `/documents/` to upload a text-based PDF. Then run
 `index_knowledge` (or `index_knowledge --source-id ID`) before asking questions.
 An upload is saved immediately; it does not become searchable until indexing succeeds.
 
@@ -198,3 +198,18 @@ Chromium. The browser test checks enhanced and plain submissions, multiple turns
 edits during pending requests, single-flight protection, error retention, rejection
 of unexpected HTML, history clearing, and 320px reflow. Screenshots are written to
 the system temporary directory (synthetic fixtures only).
+
+
+### Home and navigation
+
+`/` is the simple testing home page; `/documents/` retains the existing uploader
+and latest-upload preview. POST uploads still use `/upload/`. The shared navigation
+returns to Home or the fixed chat profile. No care-profile picker or new document
+management functionality is added.
+
+For active staff, Home links to the first seeded `[DEMO]` profile by ID. Optionally
+set `DEMO_CARE_PROFILE_ID` in the root `.env` to another seeded demo ID and restart
+the server. An invalid, missing, or non-demo configured ID leaves chat unavailable;
+it does not silently choose another profile. Without seeded demo records, run
+`seed_demo_records` and `index_knowledge`. Signed-out visitors see staff sign-in,
+without a profile identity. This testing default is not US13/US14 authorization.

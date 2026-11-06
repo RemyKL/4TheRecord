@@ -1,0 +1,26 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}4TheRecord{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'knowledge/chat.css' %}">
+    {% block scripts %}{% endblock %}
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<div class="shell">
+    <header>
+        <div class="title-bar"><a href="{% url 'home' %}">4TheRecord</a></div>
+        <nav aria-label="Main navigation">
+            <a href="{% url 'home' %}" {% if active_page == 'home' %}aria-current="page"{% endif %}>Home</a>
+            {% if profile %}<a href="{% url 'profile_chat' profile.pk %}" {% if active_page == 'chat' %}aria-current="page"{% endif %}>Chat</a>{% endif %}
+            <span class="demo-label">Staff demo</span>
+        </nav>
+    </header>
+    <main id="main">{% block content %}{% endblock %}</main>
+    <footer>Synthetic information only</footer>
+</div>
+</body>
+</html>

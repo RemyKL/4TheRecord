@@ -4,6 +4,7 @@ import subprocess
 from unittest import skipUnless
 from unittest.mock import patch
 
+from django.test import override_settings
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from knowledge.models import CareProfile
@@ -12,6 +13,7 @@ from knowledge.rag.contracts import AnswerClaim, AnswerResult
 
 @skipUnless(os.environ.get('RUN_BROWSER_TESTS') == '1', 'Optional Playwright integration; see README')
 class ChatBrowserTests(StaticLiveServerTestCase):
+    @override_settings(DEMO_CARE_PROFILE_ID="")
     def test_conversation(self):
         profile = CareProfile.objects.create(display_name='[DEMO] Margaret — synthetic care profile')
         staff = get_user_model().objects.create_user('browser-staff', is_staff=True)

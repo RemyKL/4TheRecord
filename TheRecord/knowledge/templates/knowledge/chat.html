@@ -1,18 +1,28 @@
+{% extends 'knowledge/base.html' %}
 {% load static %}
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ profile.display_name }} — 4TheRecord</title>
-<link rel="stylesheet" href="{% static 'knowledge/chat.css' %}"><script src="{% static 'knowledge/chat.js' %}" defer></script></head>
-<body><a class="skip" href="#main">Skip to conversation</a><div class="shell">
-<aside class="rail"><a class="brand" href="{% url 'home' %}" aria-label="4TheRecord home"><span class="brand-four">4</span>TheRecord<span class="brand-dot" aria-hidden="true">✳</span></a>
-<p class="tagline">A little clarity.<br>A record to return to.</p>
-<section class="profile"><p class="eyebrow">Care profile</p><h2>{{ profile.display_name }}</h2><p>Questions use this profile's saved information.</p></section>
-<div class="rail-footer"><a href="{% url 'home' %}">Document uploads ↗</a><p>Staff prototype · Synthetic data only</p></div></aside>
-<main id="main"><header class="page-header"><p class="eyebrow">Your saved information, made clearer</p><h1>Let's look it up.</h1><p>Ask a question about the information in your saved documents.</p></header>
-<section class="conversation" aria-label="Conversation"><div id="welcome" {% if turn_id %}hidden{% endif %}><span class="welcome-mark" aria-hidden="true">“</span><h2>What would you like to know?</h2><p>Try a specific question, such as<br>“When is Margaret's appointment?”</p></div><div id="transcript">{% if turn_id %}{% include 'knowledge/chat_turn.html' %}{% endif %}</div></section>
-<form id="question-form" method="post" action="{% url 'profile_chat' profile.pk %}">{% csrf_token %}
-<label for="id_question">Your question</label><p id="question-help">Each question is answered separately. Include the details it needs. Up to 2,000 characters; only use synthetic information. <span id="keyboard-help" hidden>Enter to send · Shift+Enter for a new line.</span></p>
-{{ form.question }}<div id="question-errors">{% for error in form.question.errors %}<p>{{ error }}</p>{% endfor %}</div>
-<div class="composer-footer"><p>Answers describe saved records.</p><button id="ask-button" type="submit">Ask a question <span aria-hidden="true">↗</span></button></div>
-<p id="request-status" role="status" aria-atomic="true"></p></form>
-<p class="history-note">Conversation history is not saved.</p>
+{% block title %}{{ profile.display_name }} — 4TheRecord{% endblock %}
+{% block scripts %}<script src="{% static 'knowledge/chat.js' %}" defer></script>{% endblock %}
+{% block content %}
+<header class="chat-heading">
+    <p class="profile-name">Care profile: {{ profile.display_name }}</p>
+    <h1>Ask about your saved information</h1>
+</header>
+<section class="conversation" aria-label="Conversation">
+    <div id="welcome" {% if turn_id %}hidden{% endif %}><p>What would you like to know?</p><p class="subtle">Include the details needed to answer your question.</p></div>
+    <div id="transcript">{% if turn_id %}{% include 'knowledge/chat_turn.html' %}{% endif %}</div>
+</section>
+<form id="question-form" method="post" action="{% url 'profile_chat' profile.pk %}">
+    {% csrf_token %}
+    <label for="id_question">Your question</label>
+    {{ form.question }}
+    <div id="question-errors">{% for error in form.question.errors %}<p>{{ error }}</p>{% endfor %}</div>
+    <div class="composer-footer">
+        <p id="keyboard-help" hidden>Enter to send · Shift+Enter for a new line.</p>
+        <button id="ask-button" type="submit">Send</button>
+    </div>
+    <p id="question-help" class="subtle">Each question is answered separately. Up to 2,000 characters.</p>
+    <p id="request-status" role="status" aria-atomic="true"></p>
+</form>
+<p class="history-note">Answers describe saved records. Conversation history is not saved.</p>
 <noscript><p class="history-note">Refreshing after a submission may ask you to send your question again.</p></noscript>
-</main></div></body></html>
+{% endblock %}

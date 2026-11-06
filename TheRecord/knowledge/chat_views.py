@@ -33,7 +33,7 @@ def profile_chat(request, profile_id):
     if profile is None:
         return render(request, "knowledge/chat_access.html", {"missing": True}, status=404)
     form = QuestionForm(request.POST if request.method == "POST" else None)
-    context = {"profile": profile, "form": form}
+    context = {"profile": profile, "form": form, "active_page": "chat"}
     code = 200
     if request.method == "POST":
         if form.is_valid():

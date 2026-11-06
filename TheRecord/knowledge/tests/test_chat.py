@@ -81,9 +81,9 @@ class ChatTests(TestCase):
         session = self.client.session
         session["uploaded_source_id"] = source.pk
         session.save()
-        self.assertContains(self.client.get("/"), self.url)
+        self.assertContains(self.client.get("/documents/"), self.url)
         self.client.logout()
-        self.assertNotContains(self.client.get("/"), self.url)
+        self.assertNotContains(self.client.get("/documents/"), self.url)
 
     @patch('knowledge.chat_views.answer_question')
     def test_token_limit_is_associated_with_question_field(self, service):
