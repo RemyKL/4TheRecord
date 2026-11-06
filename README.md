@@ -1,11 +1,11 @@
 # 4TheRecord
 
-Care information companion for CS 2340. The current branch implements **US3**:
-profile-scoped document retrieval and evidence-validated Gemini responses.
+Care information companion for CS 2340. The app implements **US3** profile-scoped retrieval and evidence-validated Gemini
+responses, plus **US2** natural-language questions through a staff conversation page.
 
-The existing PDF upload interface is preserved. The conversation interface (US2)
-and visible citation cards (US4) are next; this branch exposes their backend result
-contract without adding a public question endpoint.
+The existing PDF upload interface is preserved. The conversation page uses temporary
+staff access for synthetic-data testing; caregiver permissions belong to US13.
+Visible citation cards (US4) are next; their snapshots already exist in the backend.
 
 ## Local setup
 
@@ -66,7 +66,7 @@ python TheRecord/manage.py createsuperuser
 python TheRecord/manage.py runserver
 ```
 
-Visit `/admin/` to create the profile and `/` to upload a text-based PDF. Then run
+Visit `/admin/` to create the profile and `/documents/` to upload a text-based PDF. Then run
 `index_knowledge` (or `index_knowledge --source-id ID`) before asking questions.
 An upload is saved immediately; it does not become searchable until indexing succeeds.
 
@@ -79,7 +79,7 @@ existing uploader. The CLI is a trusted developer tool, not an end-user access c
 ## Backend boundaries
 
 `knowledge.rag.service.answer_question(profile_id, question)` returns an immutable
-`AnswerResult`. Future web callers must authorize the selected profile before calling it.
+`AnswerResult`. Web callers must authorize the selected profile before calling it.
 `knowledge.rag.prompts.build_prompt` is the extension point for Vedant's US8 prompt
 selection; this implementation uses one static grounding policy.
 
@@ -164,3 +164,59 @@ See `docs/us3-validation.md` for the observed results and remaining limitations.
   settings. Python 3.12 is its supported Python ceiling; development checks also ran on
   the available Python 3.13.7 without errors. Coordinate a supported Django/runtime and
   deployment configuration before public hosting. This US3 branch does not complete US1/US13.
+
+### US2: ask a question
+
+The conversation page is `/care-profiles/<id>/chat/`. Sign in through
+`/admin/login/` with an **active staff** account first (`python manage.py
+createsuperuser` from `TheRecord/` if needed). This is temporary staff-only access
+for synthetic-data testing, pending US13 care-profile permissions. The latest
+upload preview also links to its profile's conversation for staff.
+
+Use the existing seed/index commands before asking about documents. Uploads still
+need indexing manually. The page uses the US3 local retrieval/Gemini service and
+its configured model; do not enter real patient information. Each question is
+independent. Enhanced conversation history lives only in the page, and a GET
+refresh clears it. With JavaScript disabled, the normal form shows the latest
+result; refreshing that POST may resubmit the question. Failed requests retain
+input for explicit retry. Source citation controls are the next story, US4.
+
+Run server tests from `TheRecord/`: `../.venv/bin/python manage.py test`.
+The optional real-browser integration test uses Playwright and a disposable Django
+test database, with generation mocked at the service boundary (no Gemini usage):
+
+```sh
+# From repository root; optional development dependencies stay in ignored .cache.
+npm install --no-save --prefix .cache/browser-tests playwright
+.cache/browser-tests/node_modules/.bin/playwright install chromium
+RUN_BROWSER_TESTS=1 PLAYWRIGHT_MODULE="$PWD/.cache/browser-tests/node_modules/playwright" \
+  .venv/bin/python TheRecord/manage.py test knowledge.tests.test_chat_browser
+```
+
+Set `CHAT_BROWSER_CHANNEL=chrome` to use an installed Chrome instead of downloading
+Chromium. The browser test checks enhanced and plain submissions, multiple turns,
+edits during pending requests, single-flight protection, error retention, rejection
+of unexpected HTML, history clearing, and 320px reflow. Screenshots are written to
+the system temporary directory (synthetic fixtures only).
+
+
+### Home and navigation
+
+`/` is the simple testing home page; `/documents/` retains the existing uploader
+and latest-upload preview. POST uploads still use `/upload/`. The shared navigation
+returns to Home or the fixed chat profile. No care-profile picker or new document
+management functionality is added.
+
+For active staff, Home links to the first seeded `[DEMO]` profile by ID. Optionally
+set `DEMO_CARE_PROFILE_ID` in the root `.env` to another seeded demo ID and restart
+the server. An invalid, missing, or non-demo configured ID leaves chat unavailable;
+it does not silently choose another profile. Without seeded demo records, run
+`seed_demo_records` and `index_knowledge`. Signed-out visitors see staff sign-in,
+without a profile identity. This testing default is not US13/US14 authorization.
+
+The enhanced chat shows your question and a loading reply immediately, and clears
+its composer for a new draft. The loader becomes the validated response; it does
+not stream unvalidated model text. On failure, the sent question stays visible and
+its text returns to the composer only if you have not edited a new draft. Loading
+animation respects reduced-motion preferences. Limits and the independent-question/
+page-only-history explanation are available in “About this chat”.

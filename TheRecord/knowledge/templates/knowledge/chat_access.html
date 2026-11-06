@@ -1,0 +1,10 @@
+{% extends 'knowledge/base.html' %}
+{% block title %}Access — 4TheRecord{% endblock %}
+{% block content %}
+{% if missing %}
+<h1>Care profile not found</h1><p>Check the address for this care profile.</p>
+{% else %}
+<h1>Staff access required</h1><p>This prototype is available to active staff for synthetic-data testing.</p>
+<a class="button" href="{% url 'admin:login' %}?next={{ request.path|urlencode }}">Staff sign in</a>
+{% endif %}
+{% endblock %}

@@ -1,34 +1,21 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>4TheRecord</title>
-</head>
-<body>
-    <main>
-        {% if form.care_profile.field.queryset.exists %}
-            <form method="post" action="{% url 'upload_document' %}" enctype="multipart/form-data">
-                {% csrf_token %}
-                {{ form.as_p }}
-                {% if form.errors %}<p>Select the PDF again before retrying.</p>{% endif %}
-                <button type="submit">Upload</button>
-            </form>
+{% extends 'knowledge/base.html' %}
+{% block content %}
+<section class="home-intro">
+    <div class="home-copy">
+        <p class="section-kicker">A little clarity, on record.</p>
+        <h1>What would you<br>like to know?</h1>
+        {% if can_chat %}
+            {% if profile %}
+                <p class="home-profile">{{ profile.display_name }}</p>
+                <a class="button" href="{% url 'profile_chat' profile.pk %}">Ask a question <span aria-hidden="true">→</span></a>
+            {% else %}
+                <p>No demo profile is available. Ask an administrator to prepare the demo records.</p>
+            {% endif %}
         {% else %}
-            <button type="button" disabled>Upload</button>
-            <p>A care profile must be created before uploading a document.</p>
+            <a class="button" href="{% url 'admin:login' %}?next={% url 'home' %}">Staff sign in <span aria-hidden="true">→</span></a>
         {% endif %}
-
-        {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
-
-        {% if source %}
-            <p><strong>Source ID:</strong> {{ source.pk }}</p>
-            <p><strong>Title:</strong> {{ source.title }}</p>
-            <p><strong>Care profile:</strong> {{ source.care_profile.display_name }}</p>
-            <p><strong>Source file:</strong> {{ source.source_reference|default:"—" }}</p>
-            <p><strong>Last updated:</strong> {{ source.updated_at|date:"M j, Y, g:i:s A T" }}</p>
-            <p><strong>Extracted text:</strong> {{ source.content|linebreaksbr }}</p>
-        {% endif %}
-    </main>
-</body>
-</html>
+        <a class="upload-link" href="{% url 'documents' %}">Upload a document</a>
+    </div>
+    <div class="home-art">{% include 'knowledge/record_illustration.html' %}</div>
+</section>
+{% endblock %}
