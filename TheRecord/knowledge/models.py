@@ -18,6 +18,20 @@ class KnowledgeSource(models.Model):
     content = models.TextField()
     source_reference = models.CharField(max_length=500, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
+    indexed_digest = models.CharField(max_length=64, blank=True)
+    index_signature = models.CharField(max_length=255, blank=True)
+    indexed_chunk_count = models.PositiveIntegerField(default=0)
 
     def __str__(self):
         return self.title
+
+
+class KnowledgeChunk(models.Model):
+    source = models.ForeignKey(KnowledgeSource, on_delete=models.CASCADE, related_name="chunks")
+    ordinal = models.PositiveIntegerField()
+    text = models.TextField()
+    embedding = models.JSONField()
+
+    class Meta:
+        ordering = ("source_id", "ordinal")
+        constraints = [models.UniqueConstraint(fields=("source", "ordinal"), name="unique_source_chunk")]
