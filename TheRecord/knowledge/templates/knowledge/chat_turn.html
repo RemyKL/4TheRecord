@@ -5,7 +5,7 @@
         {% if result.claims %}
             {% if result.status == 'conflicting_evidence' %}<p class="answer-notice">The saved records contain conflicting information.</p>{% endif %}
             {% for claim in result.claims %}
-                <p class="answer-claim">{{ claim.text }}{% for number in claim.citation_numbers %} <a class="citation-link" href="#citation-{{ turn_id }}-{{ number }}" aria-label="Source {{ number }} for this statement">[{{ number }}]</a>{% endfor %}</p>
+                <p class="answer-claim">{{ claim.text }}{% for number in claim.citation_numbers %} <a class="citation-link" href="#citation-{{ turn_id }}-{{ number }}" aria-label="Source {{ number }} for this statement">{{ number }}</a>{% endfor %}</p>
             {% endfor %}
             {% if result.partial %}<p class="answer-notice">Some parts of your question could not be answered from the saved records.</p>{% endif %}
         {% else %}<p>{{ answer|linebreaksbr }}</p>{% endif %}

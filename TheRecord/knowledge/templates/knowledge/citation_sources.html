@@ -1,5 +1,7 @@
-<section class="turn-sources" aria-label="Sources for this answer">
-    <p class="source-heading">Sources used <span aria-hidden="true">·</span> <span class="generated-at">Answer generated <time datetime="{{ result.generated_at }}">{{ answer_generated_at|date:"M j, Y, H:i T" }}</time></span></p>
+<details class="turn-sources" open>
+    <summary class="sources-toggle"><span aria-hidden="true">▤</span> Sources <span class="sources-count">{{ result.citations|length }}</span></summary>
+    <div class="sources-content">
+    <p class="generated-at">Answer generated <time datetime="{{ result.generated_at }}">{{ answer_generated_at|date:"M j, Y, H:i T" }}</time></p>
     {% for citation in result.citations %}
         <details class="source-card">
             <summary id="citation-{{ turn_id }}-{{ citation.number }}"><span class="source-number">[{{ citation.number }}]</span><span>{{ citation.title }}</span><span class="about-toggle" aria-hidden="true"></span></summary>
@@ -13,4 +15,5 @@
         </details>
     {% endfor %}
     <p class="snapshot-note">Extracted text used for this answer. Saved records may have changed since then.</p>
-</section>
+    </div>
+</details>

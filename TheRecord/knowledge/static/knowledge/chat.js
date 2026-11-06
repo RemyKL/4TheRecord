@@ -33,16 +33,81 @@
     return article;
   }
 
+  const sourcesPanel = document.querySelector('#sources-panel');
+  const panelContent = sourcesPanel?.querySelector('.evidence-content');
+  const supportsPanel = sourcesPanel && typeof sourcesPanel.showModal === 'function';
+  let activeSources = null;
+
+  function prepareCitations(turn) {
+    if (!supportsPanel) return;
+    const sources = turn.querySelector('.turn-sources');
+    if (!sources) return;
+    sources.open = false;
+    turn.querySelectorAll('.citation-link, .sources-toggle').forEach(control => {
+      control.setAttribute('aria-haspopup', 'dialog');
+      control.setAttribute('aria-controls', 'sources-panel');
+    });
+  }
+  transcript.querySelectorAll('.turn').forEach(prepareCitations);
+
+  if (supportsPanel) {
+    sourcesPanel.querySelector('.close-sources').addEventListener('click', () => sourcesPanel.close());
+    sourcesPanel.addEventListener('keydown', event => {
+      if (event.key !== 'Tab') return;
+      const controls = [...sourcesPanel.querySelectorAll('button, summary, a[href], [tabindex]')]
+        .filter(control => !control.disabled && control.tabIndex >= 0 && control.getClientRects().length);
+      const first = controls[0], last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+    sourcesPanel.addEventListener('close', () => {
+      if (!activeSources) return;
+      const {content, home, opener} = activeSources;
+      home.replaceWith(content);
+      activeSources = null;
+      document.documentElement.classList.remove('sources-panel-open');
+      if (opener.isConnected) opener.focus({preventScroll: true});
+    });
+    sourcesPanel.addEventListener('click', event => {
+      const bounds = sourcesPanel.getBoundingClientRect();
+      if (event.target === sourcesPanel && (event.clientX < bounds.left || event.clientX > bounds.right ||
+          event.clientY < bounds.top || event.clientY > bounds.bottom)) sourcesPanel.close();
+    });
+  }
+
   transcript.addEventListener('click', event => {
-    const marker = event.target.closest('a.citation-link');
-    if (!marker) return;
-    const turn = marker.closest('.turn');
-    const summary = document.getElementById(marker.hash.slice(1));
-    if (!summary || !turn?.contains(summary) || !summary.matches('.source-card > summary')) return;
-    event.preventDefault();
-    summary.parentElement.open = true;
-    summary.focus({preventScroll: true});
-    summary.scrollIntoView({block: 'nearest'});
+    const control = event.target.closest('a.citation-link, .sources-toggle');
+    if (!control) return;
+    const turn = control.closest('.turn');
+    const summary = control.matches('a.citation-link') ? document.getElementById(control.hash.slice(1)) : null;
+    if (summary && (!turn?.contains(summary) || !summary.matches('.source-card > summary'))) return;
+    if (supportsPanel) {
+      const content = turn?.querySelector('.sources-content');
+      if (!content || activeSources) return;
+      event.preventDefault();
+      const home = document.createComment('source snapshot location');
+      content.before(home);
+      activeSources = {content, home, opener: control};
+      panelContent.append(content);
+      sourcesPanel.showModal();
+      document.documentElement.classList.add('sources-panel-open');
+      if (summary) {
+        summary.parentElement.open = true;
+        summary.focus({preventScroll: true});
+        summary.scrollIntoView({block: 'nearest'});
+      }
+    } else if (summary) {
+      event.preventDefault();
+      summary.closest('.turn-sources').open = true;
+      summary.parentElement.open = true;
+      summary.focus({preventScroll: true});
+      summary.scrollIntoView({block: 'nearest'});
+    }
   });
 
   input.addEventListener('keydown', event => {
@@ -96,7 +161,9 @@
           !['true', 'false'].includes(turn.dataset.success)) {
         throw new Error('Unexpected fragment');
       }
-      placeholder.replaceWith(document.importNode(turn, true));
+      const renderedTurn = document.importNode(turn, true);
+      prepareCitations(renderedTurn);
+      placeholder.replaceWith(renderedTurn);
       document.querySelector('#welcome').hidden = true;
       if (response.ok && turn.dataset.success === 'true') {
         status.textContent = 'Response added to the conversation.';

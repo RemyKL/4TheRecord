@@ -225,11 +225,13 @@ page-only-history explanation are available in “About this chat”.
 
 ### US4: inspect an answer’s sources
 
-Each supported statement includes numbered source links. Selecting one opens and
-focuses its source card; the card shows its saved title/reference and the exact
-quote used. Expand “Read passage context” to inspect the full retrieved passage.
-Without JavaScript, the link targets the visible source summary; expand that native
-control to read the evidence. Repeated use of one source shares one card within a
+Each supported statement includes a compact numbered citation chip. Select one
+to open its evidence in a side panel, or use the quiet Sources control beneath
+the reply to inspect all sources. The panel shows saved titles/references and exact
+quotes without expanding the conversation. Escape, Close or the backdrop dismisses
+it and returns focus to the trigger. Expand “Read passage context” to inspect the full retrieved passage.
+Without JavaScript or dialog support, a native source disclosure remains available
+in the page; links target its source summaries and preserve the same evidence. Repeated use of one source shares one card within a
 turn, while different turns have independent citation anchors and snapshots.
 
 “Answer generated” describes when the answer was generated, not an appointment or
