@@ -3,8 +3,11 @@
 {% block content %}
 {% if missing %}
 <h1>Care profile not found</h1><p>Check the address for this care profile.</p>
+{% elif forbidden %}
+<h1>You can't open this care profile</h1><p>You can open your own care profile and any profile its owner has shared with you. The owner may have removed your access.</p>
+<a class="button" href="{% url 'home' %}">Go home</a>
 {% else %}
-<h1>Staff access required</h1><p>This prototype is available to active staff for synthetic-data testing.</p>
-<a class="button" href="{% url 'admin:login' %}?next={{ request.path|urlencode }}">Staff sign in</a>
+<h1>Sign in required</h1><p>Sign in to open your care profile.</p>
+<a class="button" href="{% url 'login' %}?next={{ request.path|urlencode }}">Sign in</a>
 {% endif %}
 {% endblock %}

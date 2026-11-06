@@ -1,5 +1,6 @@
 from io import BytesIO
 
+from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from pypdf import PdfWriter
@@ -22,6 +23,9 @@ def synthetic_pdf():
 
 
 class UploadRegressionTests(TestCase):
+    def setUp(self):
+        self.client.force_login(get_user_model().objects.create_user("upload-staff", is_staff=True))
+
     def test_real_pdf_upload_keeps_extracted_text_and_preview(self):
         profile = CareProfile.objects.create(display_name="Synthetic upload")
         document = SimpleUploadedFile("appointment.pdf", synthetic_pdf(), content_type="application/pdf")

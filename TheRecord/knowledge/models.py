@@ -1,8 +1,17 @@
+from django.conf import settings
 from django.db import models
 
 
 class CareProfile(models.Model):
     display_name = models.CharField(max_length=255)
+    # The older adult whose records these are. Null for synthetic/demo profiles.
+    owner = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="care_profile",
+    )
 
     def __str__(self):
         return self.display_name

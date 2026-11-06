@@ -197,7 +197,7 @@
       const readingPosition = conversation.scrollTop;
       const reply = placeholder.querySelector('.answer');
       reply.className = 'bubble answer error';
-      reply.textContent = 'Your question could not be answered. Check your connection or staff sign-in, then try again.';
+      reply.textContent = 'Your question could not be answered. Check your connection or sign-in, then try again.';
       placeholder.removeAttribute('data-pending-turn');
       placeholder.setAttribute('aria-label', 'Question and failed response');
       placeholder.classList.add('reply-arriving');

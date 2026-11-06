@@ -1,0 +1,12 @@
+{% extends 'knowledge/base.html' %}
+{% block title %}Create an account — 4TheRecord{% endblock %}
+{% block content %}
+<h1>Create an account</h1>
+<p class="subtle">Your account comes with your own care profile. Only you can open it.</p>
+<form method="post" action="{% url 'register' %}" class="account-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Create account</button>
+</form>
+<p class="account-alt">Already have an account? <a href="{% url 'login' %}">Sign in</a></p>
+{% endblock %}

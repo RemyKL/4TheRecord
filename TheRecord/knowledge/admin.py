@@ -5,7 +5,10 @@ from .models import CareProfile, KnowledgeSource
 
 @admin.register(CareProfile)
 class CareProfileAdmin(admin.ModelAdmin):
-    search_fields = ("display_name",)
+    list_display = ("display_name", "owner")
+    search_fields = ("display_name", "owner__username")
+    raw_id_fields = ("owner",)
+    list_select_related = ("owner",)
 
 
 @admin.register(KnowledgeSource)
