@@ -52,3 +52,35 @@ case-sensitive marker matching, Send's accessible name, invalid-upload navigatio
 long text clipping and upper-bound ID validation. Browser fixtures explicitly reset
 the demo setting and use a root-scoped test session cookie so local configuration
 cannot alter navigation assertions. Desktop/chat renders were visually inspected.
+
+## Immediate chat feedback and decluttering
+
+The user requested less explanatory copy, stronger vintage character, and visible
+sent messages/loading instead of waiting for a complete response. The chat now
+creates a literal-text pending turn immediately and clears the composer. A pending
+reply with animated dots is replaced by the server result; unexpected/network errors
+become a visible failure on that turn. Failed text is restored only when the draft
+has not been edited, including the case where a new draft was deliberately erased.
+The original question is never injected as HTML, and no simulated answer streaming
+or provider/history changes are introduced.
+
+Longer explanations moved to a native About disclosure. Labels and live status
+remain available to assistive technology. Original inline SVG record-card art and
+an archival display/humanist text hierarchy provide character without asset/network
+dependencies. Existing home/upload/chat navigation is preserved.
+
+Browser regression first failed because the composer was not cleared pending a
+response, then passed after implementation. Expanded browser checks cover delayed
+response/immediate escaped question, loading placeholder, replacement without a
+duplicate turn, reduced motion, operational and network failures, restored untouched
+input, edited-and-cleared draft preservation, existing Enter/Shift+Enter/composition,
+no-JS submission, 320px reflow and navigation. Server suite: 69 discovered, 68 passed,
+optional browser skipped. Explicit Chrome browser integration passed. Home/chat and
+pending-response renders were visually inspected.
+
+Fresh review found no critical issues. Its multiline pending-text finding was
+reproduced (rendered newlines collapsed) and fixed with a paragraph preserving the
+same pre-wrap styling as completed turns. Delayed test replies now use pre-created
+independent gates rather than a reused asynchronous resolver. Final browser check
+passed after both fixes; Django suite remains 68 passed plus one optional skip,
+with system, JS syntax and diff checks clean.

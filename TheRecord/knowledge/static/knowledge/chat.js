@@ -8,6 +8,30 @@
   const status = document.querySelector('#request-status');
   const errors = document.querySelector('#question-errors');
   let pending = false;
+  let draftRevision = 0;
+
+  function pendingTurn(question) {
+    const article = document.createElement('article');
+    article.className = 'turn';
+    article.dataset.pendingTurn = '';
+    article.setAttribute('aria-label', 'Question awaiting a response');
+    const sent = document.createElement('div');
+    sent.className = 'bubble question';
+    const text = document.createElement('p');
+    text.textContent = question;
+    sent.append(text);
+    const reply = document.createElement('div');
+    reply.className = 'bubble answer loading';
+    const dots = document.createElement('span');
+    dots.className = 'loading-dots';
+    dots.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 3; i++) dots.append(document.createElement('span'));
+    const label = document.createElement('span');
+    label.textContent = 'Looking through your records…';
+    reply.append(dots, label);
+    article.append(sent, reply);
+    return article;
+  }
 
   document.querySelector('#keyboard-help').hidden = false;
   input.addEventListener('keydown', event => {
@@ -20,6 +44,7 @@
   });
 
   input.addEventListener('input', () => {
+    draftRevision++;
     input.removeAttribute('aria-invalid');
     errors.replaceChildren();
   });
@@ -30,12 +55,21 @@
     if (!form.reportValidity()) return;
     const submitted = input.value;
     const payload = new FormData(form);
+    const submittedRevision = draftRevision;
+    const placeholder = pendingTurn(submitted.trim());
+    const restoreUntouchedDraft = () => {
+      if (draftRevision === submittedRevision && input.value === '') input.value = submitted;
+    };
     pending = true;
     button.disabled = true;
     button.setAttribute('aria-busy', 'true');
     errors.replaceChildren();
     input.removeAttribute('aria-invalid');
-    status.textContent = 'Looking in the saved information…';
+    input.value = '';
+    transcript.append(placeholder);
+    document.querySelector('#welcome').hidden = true;
+    placeholder.scrollIntoView({block: 'nearest'});
+    status.textContent = 'Question sent. Looking in the saved information…';
     try {
       const response = await fetch(form.action, {
         method: 'POST', body: payload, credentials: 'same-origin', mode: 'same-origin',
@@ -51,15 +85,15 @@
           !['true', 'false'].includes(turn.dataset.success)) {
         throw new Error('Unexpected fragment');
       }
-      transcript.append(document.importNode(turn, true));
+      placeholder.replaceWith(document.importNode(turn, true));
       document.querySelector('#welcome').hidden = true;
       if (response.ok && turn.dataset.success === 'true') {
-        if (input.value === submitted) input.value = '';
         status.textContent = 'Response added to the conversation.';
       } else {
+        restoreUntouchedDraft();
         if (response.status === 400) {
           const correction = turn.querySelector('.answer p')?.textContent || 'Check your question and try again.';
-          if (input.value === submitted) {
+          if (input.value === submitted && draftRevision === submittedRevision) {
             input.setAttribute('aria-invalid', 'true');
             errors.textContent = correction;
           }
@@ -69,7 +103,13 @@
         }
       }
     } catch {
-      status.textContent = 'Your question could not be answered. Check your connection or staff sign-in, then try again.';
+      restoreUntouchedDraft();
+      const reply = placeholder.querySelector('.answer');
+      reply.className = 'bubble answer error';
+      reply.textContent = 'Your question could not be answered. Check your connection or staff sign-in, then try again.';
+      placeholder.removeAttribute('data-pending-turn');
+      placeholder.setAttribute('aria-label', 'Question and failed response');
+      status.textContent = reply.textContent;
     } finally {
       pending = false;
       button.disabled = false;

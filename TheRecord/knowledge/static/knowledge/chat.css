@@ -71,3 +71,49 @@ form:not(#question-form) select, form:not(#question-form) input { max-width: 100
   .composer-footer { flex-wrap: wrap; }
   footer { margin: 0 18px; }
 }
+
+/* Archival display type has one role; everyday controls and messages stay readable. */
+:root { --display-font: Georgia, 'Times New Roman', serif; }
+body { font-family: 'Trebuchet MS', Arial, sans-serif; }
+h1 { font-family: var(--display-font); font-weight: 400; letter-spacing: -.035em; }
+.title-bar a { font-family: var(--display-font); font-weight: 400; letter-spacing: -.04em; font-size: 28px; }
+.home-intro { display: grid; grid-template-columns: minmax(0, 1fr) 250px; align-items: center; gap: 24px; max-width: none; padding: clamp(42px, 9vh, 90px) 12px; }
+.home-copy h1 { font-size: clamp(38px, 4.5vw, 52px); line-height: 1.12; margin: 16px 0 26px; }
+.section-kicker { font-size: 16px; color: var(--green); }
+.home-profile { font-size: 17px; margin-bottom: 14px; }
+.home-art { color: var(--ink); transform: rotate(-4deg); }
+.record-illustration { display: block; width: 100%; height: auto; }
+.home-intro .button { margin-top: 8px; }
+.upload-link { margin-top: 22px; font-size: 18px; }
+.chat-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid #baa58a; padding-bottom: 20px; }
+.chat-heading h1 { margin: 0 0 8px; font-size: 36px; }
+.profile-name { margin: 0; font-size: 16px; }
+.archive-mark { flex: 0 0 76px; width: 76px; height: 76px; border: 1px solid #9c6b39; border-radius: 50%; display: flex; flex-direction: column; justify-content: center; align-items: center; font: 36px/1 var(--display-font); color: var(--orange); transform: rotate(8deg); }
+.archive-mark span { font: 11px/1.8 'Trebuchet MS', Arial, sans-serif; color: var(--ink); }
+#welcome { color: #6b5a49; font: 24px/1.4 var(--display-font); text-align: center; padding: 64px 12px; }
+.conversation { min-height: 260px; padding-top: 28px; }
+.bubble { border-radius: 13px; padding: 14px 18px; }
+.question { border-bottom-right-radius: 3px; }
+.answer { border-bottom-left-radius: 3px; }
+.bubble h2 { font-family: 'Trebuchet MS', Arial, sans-serif; }
+textarea { min-height: 86px; border-radius: 12px; }
+textarea::placeholder { color: #756553; opacity: 1; }
+.composer-footer p { font-size: 14px; }
+.chat-about { margin-top: 20px; font-size: 16px; }
+.chat-about summary { cursor: pointer; width: fit-content; min-height: 44px; padding: 10px 0; text-underline-offset: 4px; }
+.chat-about p { margin: 10px 0; max-width: 680px; }
+.loading { display: flex; gap: 12px; align-items: center; font-size: 16px; color: var(--green); }
+.loading-dots { display: inline-flex; gap: 4px; }
+.loading-dots span { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: waiting 1.2s ease-in-out infinite; }
+.loading-dots span:nth-child(2) { animation-delay: .15s; }
+.loading-dots span:nth-child(3) { animation-delay: .3s; }
+@keyframes waiting { 0%, 70%, 100% { opacity: .35; transform: translateY(0); } 35% { opacity: 1; transform: translateY(-3px); } }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (prefers-reduced-motion: reduce) { .loading-dots span { animation: none; } }
+@media (max-width: 700px) {
+  .home-intro { grid-template-columns: minmax(0, 1fr); padding: 24px 0; gap: 16px; }
+  .home-art { width: 150px; justify-self: end; grid-row: 1; margin-bottom: -24px; }
+  .home-copy h1 { font-size: 38px; }
+  .chat-heading h1 { font-size: 30px; }
+  .archive-mark { display: none; }
+}

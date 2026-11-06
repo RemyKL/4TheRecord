@@ -29,6 +29,6 @@ class QuestionForm(forms.Form):
         label="Your question", max_length=2000, strip=True,
         error_messages={"required": "Enter a question about the saved information.",
                         "max_length": "Keep your question within 2,000 characters."},
-        widget=forms.Textarea(attrs={"rows": 3, "maxlength": 2000,
+        widget=forms.Textarea(attrs={"rows": 2, "maxlength": 2000, "placeholder": "Ask a question…",
                                     "aria-describedby": "question-help question-errors"}),
     )

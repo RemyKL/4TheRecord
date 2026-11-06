@@ -213,3 +213,10 @@ the server. An invalid, missing, or non-demo configured ID leaves chat unavailab
 it does not silently choose another profile. Without seeded demo records, run
 `seed_demo_records` and `index_knowledge`. Signed-out visitors see staff sign-in,
 without a profile identity. This testing default is not US13/US14 authorization.
+
+The enhanced chat shows your question and a loading reply immediately, and clears
+its composer for a new draft. The loader becomes the validated response; it does
+not stream unvalidated model text. On failure, the sent question stays visible and
+its text returns to the composer only if you have not edited a new draft. Loading
+animation respects reduced-motion preferences. Limits and the independent-question/
+page-only-history explanation are available in “About this chat”.

@@ -4,25 +4,27 @@
 {% block scripts %}<script src="{% static 'knowledge/chat.js' %}" defer></script>{% endblock %}
 {% block content %}
 <header class="chat-heading">
-    <p class="profile-name">Care profile: {{ profile.display_name }}</p>
-    <h1>Ask about your saved information</h1>
+    <div><h1>A question at a time.</h1><p class="profile-name">{{ profile.display_name }}</p></div>
+    <span class="archive-mark" aria-hidden="true">4<span>the record</span></span>
 </header>
 <section class="conversation" aria-label="Conversation">
-    <div id="welcome" {% if turn_id %}hidden{% endif %}><p>What would you like to know?</p><p class="subtle">Include the details needed to answer your question.</p></div>
+    <div id="welcome" {% if turn_id %}hidden{% endif %}><p>What would you like to know?</p></div>
     <div id="transcript">{% if turn_id %}{% include 'knowledge/chat_turn.html' %}{% endif %}</div>
 </section>
 <form id="question-form" method="post" action="{% url 'profile_chat' profile.pk %}">
     {% csrf_token %}
-    <label for="id_question">Your question</label>
+    <label class="visually-hidden" for="id_question">Your question</label>
     {{ form.question }}
     <div id="question-errors">{% for error in form.question.errors %}<p>{{ error }}</p>{% endfor %}</div>
     <div class="composer-footer">
-        <p id="keyboard-help" hidden>Enter to send · Shift+Enter for a new line.</p>
-        <button id="ask-button" type="submit">Send</button>
+        <p id="keyboard-help" hidden>Enter to send · Shift+Enter for a new line</p>
+        <button id="ask-button" type="submit">Send <span aria-hidden="true">↗</span></button>
     </div>
-    <p id="question-help" class="subtle">Each question is answered separately. Up to 2,000 characters.</p>
-    <p id="request-status" role="status" aria-atomic="true"></p>
+    <p id="request-status" class="visually-hidden" role="status" aria-atomic="true"></p>
 </form>
-<p class="history-note">Answers describe saved records. Conversation history is not saved.</p>
-<noscript><p class="history-note">Refreshing after a submission may ask you to send your question again.</p></noscript>
+<details class="chat-about">
+    <summary>About this chat</summary>
+    <p id="question-help">Each question is answered separately using saved records. Up to 2,000 characters. Conversation history is not saved.</p>
+    <noscript><p>Refreshing after a submission may ask you to send your question again.</p></noscript>
+</details>
 {% endblock %}
