@@ -1,0 +1,6 @@
+.venv/
+.cache/
+.superpowers/
+.env
+__pycache__/
+*.py[cod]
