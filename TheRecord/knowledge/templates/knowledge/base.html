@@ -17,6 +17,7 @@
         <nav aria-label="Main navigation">
             <a href="{% url 'home' %}" {% if active_page == 'home' %}aria-current="page"{% endif %}>Home</a>
             {% if profile %}<a href="{% url 'profile_chat' profile.pk %}" {% if active_page == 'chat' %}aria-current="page"{% endif %}>Chat</a>{% endif %}
+            {% if can_chat %}<a href="{% url 'log.index' %}" {% if active_page == 'logs' %}aria-current="page"{% endif %}>Usage logs</a>{% endif %}
             <span class="demo-label">Staff demo</span>
         </nav>
     </header>

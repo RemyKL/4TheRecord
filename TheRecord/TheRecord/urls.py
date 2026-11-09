@@ -16,7 +16,7 @@ Including another URLconf
 """
 
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, include
 
 from knowledge import views
 from knowledge.chat_views import profile_chat
@@ -27,4 +27,5 @@ urlpatterns = [
     path("upload/", views.upload_document, name="upload_document"),
     path("care-profiles/<int:profile_id>/chat/", profile_chat, name="profile_chat"),
     path("admin/", admin.site.urls),
+    path("logs/", include('log.urls')),
 ]
