@@ -14,7 +14,7 @@
         {% else %}
             <a class="button" href="{% url 'admin:login' %}?next={% url 'home' %}">Staff sign in <span aria-hidden="true">→</span></a>
         {% endif %}
-        <a class="upload-link" href="{% url 'documents' %}">Upload a document</a>
+        <a class="upload-link" href="{% url 'documents' %}?new=1">Upload a document</a>
     </div>
     <div class="home-art">{% include 'knowledge/record_illustration.html' %}</div>
 </section>
