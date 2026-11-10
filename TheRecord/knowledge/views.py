@@ -16,6 +16,26 @@ from .models import CareProfile, KnowledgeSource
 logger = logging.getLogger(__name__)
 
 
+def document_preview_lines(content):
+    """Identify short title-style labels at the start of a text section."""
+    starts_section = True
+    connecting_words = {"and", "for", "in", "of", "the", "to", "&", "–", "—"}
+    for line in content.splitlines():
+        words = line.strip().removesuffix(":").split()
+        is_heading = (
+            starts_section
+            and 1 <= len(words) <= 8
+            and words[0][0].isupper()
+            and all(
+                word in connecting_words
+                or (word[0].isupper() and word.replace("-", "").isalpha())
+                for word in words
+            )
+        )
+        yield line, is_heading
+        starts_section = not line.strip()
+
+
 def demo_profile():
     """Testing entry point, not an account/profile selection policy."""
     profiles = CareProfile.objects.filter(display_name__regex=r"^\[DEMO\]")
@@ -38,20 +58,26 @@ def home(request):
                   "can_chat": can_access_chat(request.user)})
 
 
+@never_cache
 @require_GET
 def documents(request):
     form = DocumentUploadForm()
     source = None
-    # Account ownership is deferred; only preview this browser session's upload.
-    source_id = request.session.get("uploaded_source_id")
-    if source_id is not None:
+    # Consume a pending preview once. The home link starts a fresh upload.
+    source_id = request.session.pop("uploaded_source_id", None)
+    if source_id is not None and request.GET.get("new") != "1":
         source = (
             KnowledgeSource.objects.select_related("care_profile")
             .filter(pk=source_id)
             .first()
         )
-    return render(request, "knowledge/documents.html", {"form": form, "source": source, "can_chat": can_access_chat(request.user),
-                  "profile": demo_profile() if can_access_chat(request.user) else None})
+    return render(request, "knowledge/documents.html", {
+        "form": form,
+        "source": source,
+        "preview_lines": document_preview_lines(source.content) if source else (),
+        "can_chat": can_access_chat(request.user),
+        "profile": demo_profile() if can_access_chat(request.user) else None,
+    })
 
 
 @require_POST
