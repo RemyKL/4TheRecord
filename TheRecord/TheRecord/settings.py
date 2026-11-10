@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "knowledge.apps.KnowledgeConfig",
+    "log.apps.LogConfig",
 ]
 
 MIDDLEWARE = [

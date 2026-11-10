@@ -105,4 +105,5 @@ def upload_document(request):
             return redirect("documents")
 
     return render(request, "knowledge/documents.html", {"form": form,
+                  "can_chat": can_access_chat(request.user),
                   "profile": demo_profile() if can_access_chat(request.user) else None}, status=400)
