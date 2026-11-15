@@ -62,7 +62,7 @@ class CaregiverFlowTests(TestCase):
         self.assertContains(documents, "Rosa Synthetic")
         self.assertContains(documents, "Carl Synthetic")
         response = self.caregiver.post("/upload/", {"care_profile": self.profile.pk, "document": pdf()})
-        self.assertRedirects(response, "/documents/")
+        self.assertRedirects(response, "/documents/", fetch_redirect_response=False)
         source = KnowledgeSource.objects.get(care_profile=self.profile)
         preview = self.caregiver.get("/documents/")
         self.assertContains(preview, "November 18 at 10 AM")
@@ -88,6 +88,10 @@ class CaregiverFlowTests(TestCase):
         self.assertContains(response, "You no longer have access", status_code=403)
         service.assert_not_called()
 
+        # A still-pending preview of the upload is not shown once access is gone.
+        session = self.caregiver.session
+        session["uploaded_source_id"] = source.pk
+        session.save()
         preview = self.caregiver.get("/documents/")
         self.assertNotContains(preview, "November 18 at 10 AM")
         self.assertNotContains(preview, "Rosa Synthetic")

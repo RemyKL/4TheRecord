@@ -2,29 +2,56 @@
 {% block title %}Document uploads — 4TheRecord{% endblock %}
 {% block content %}
 <h1>Document uploads</h1>
-<p class="subtle">Existing upload tool · Synthetic information only.</p>
-        {% if form.care_profile.field.queryset.exists %}
-            <form method="post" action="{% url 'upload_document' %}" enctype="multipart/form-data">
-                {% csrf_token %}
-                {{ form.as_p }}
-                {% if form.errors %}<p>Select the PDF again before retrying.</p>{% endif %}
-                <button type="submit">Upload</button>
-            </form>
-        {% else %}
-            <button type="button" disabled>Upload</button>
-            <p>A care profile must be created before uploading a document.</p>
-        {% endif %}
+{% if source %}
+    <section class="document-panel" aria-labelledby="saved-document-title">
+        {% for message in messages %}<p class="section-kicker" role="status">{{ message }}</p>{% endfor %}
+        <h2 id="saved-document-title">{{ source.title }}</h2>
+        <table class="document-metadata" aria-label="Document details">
+            <tbody>
+                <tr>
+                    <th scope="row">Care profile</th>
+                    <td>{{ source.care_profile.display_name }}</td>
+                </tr>
+                <tr>
+                    <th scope="row">Source file</th>
+                    <td>{{ source.source_reference|default:"—" }}</td>
+                </tr>
+                <tr>
+                    <th scope="row">Last updated</th>
+                    <td>{{ source.updated_at|date:"M j, Y, g:i:s A T" }}</td>
+                </tr>
+                <tr>
+                    <th scope="row">Source ID</th>
+                    <td>{{ source.pk }}</td>
+                </tr>
+            </tbody>
+        </table>
+        <h3>Extracted text</h3>
+        <p class="document-text">
+            {% for line, is_heading in preview_lines %}
+                {% if is_heading %}<strong>{{ line }}</strong>{% else %}{{ line }}{% endif %}
+                {% if not forloop.last %}<br>{% endif %}
+            {% endfor %}
+        </p>
+        {% if can_chat %}<p class="document-chat"><a href="{% url 'profile_chat' source.care_profile_id %}">Ask about this care profile</a></p>{% endif %}
+    </section>
+{% else %}
+    {# Consume stale upload messages without showing them on a fresh form. #}
+    {% for message in messages %}{% endfor %}
+{% endif %}
 
-        {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
-
-        {% if source %}
-            {% if can_chat %}<p><a href="{% url 'profile_chat' source.care_profile_id %}">Ask about this care profile</a></p>{% endif %}
-            <p><strong>Source ID:</strong> {{ source.pk }}</p>
-            <p><strong>Title:</strong> {{ source.title }}</p>
-            <p><strong>Care profile:</strong> {{ source.care_profile.display_name }}</p>
-            <p><strong>Source file:</strong> {{ source.source_reference|default:"—" }}</p>
-            <p><strong>Last updated:</strong> {{ source.updated_at|date:"M j, Y, g:i:s A T" }}</p>
-            <p><strong>Extracted text:</strong> {{ source.content|linebreaksbr }}</p>
-        {% endif %}
-
+<section class="document-panel" aria-labelledby="document-form-title">
+    <h2 id="document-form-title">{% if source %}Upload another document{% else %}Upload a PDF{% endif %}</h2>
+    {% if form.care_profile.field.queryset.exists %}
+        <form class="document-form" method="post" action="{% url 'upload_document' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            {{ form.as_p }}
+            {% if form.errors %}<p>Select the PDF again before retrying.</p>{% endif %}
+            <button type="submit">Upload</button>
+        </form>
+    {% else %}
+        <p>A care profile must be created before uploading a document.</p>
+        <button type="button" disabled>Upload</button>
+    {% endif %}
+</section>
 {% endblock %}

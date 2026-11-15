@@ -28,4 +28,5 @@ urlpatterns = [
     path("care-profiles/<int:profile_id>/chat/", profile_chat, name="profile_chat"),
     path("accounts/", include("accounts.urls")),
     path("admin/", admin.site.urls),
+    path("logs/", include('log.urls')),
 ]

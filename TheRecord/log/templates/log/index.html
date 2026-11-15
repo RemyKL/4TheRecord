@@ -1,0 +1,47 @@
+{% extends 'knowledge/base.html' %}
+{% load tz %}
+{% block title %}Usage logs — 4TheRecord{% endblock %}
+{% block content %}
+<h1>Chatbot usage</h1>
+<p class="subtle">Usage data for administrator review. Question text is not stored.</p>
+
+<section class="usage-summary" aria-label="Usage summary">
+    <div><h2>Total queries</h2><p>{{ query_count }}</p></div>
+    <div><h2>Average response time</h2>
+        <p>{% if average_response_time_ms != None %}{{ average_response_time_ms|floatformat:0 }} ms{% else %}—{% endif %}</p>
+    </div>
+</section>
+
+<section class="usage-status-summary" aria-labelledby="usage-status-heading">
+    <h2 id="usage-status-heading" class="usage-history-heading">Results by status</h2>
+    <ul>
+        {% for item in status_counts %}
+            <li>{{ item.label }}: {{ item.count }}</li>
+        {% endfor %}
+        <li><strong>Errors: {{ error_count }}</strong></li>
+    </ul>
+</section>
+
+<h2 class="usage-history-heading">Recent queries</h2>
+{% if entries %}
+    <div class="usage-table-wrap">
+        <table class="usage-table">
+            <thead><tr><th scope="col">Timestamp (Eastern Time)</th><th scope="col">Care profile ID</th><th scope="col">Response time</th><th scope="col">Sources cited</th><th scope="col">Result</th></tr></thead>
+            <tbody>
+                {% for entry in entries %}
+                    <tr>
+                        <td>{% timezone "America/New_York" %}<time datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:"M j, Y, g:i:s A T" }}</time>{% endtimezone %}</td>
+                        <td>{% if entry.care_profile_id %}{{ entry.care_profile_id }}{% else %}—{% endif %}</td>
+                        <td>{{ entry.response_time_ms }} ms</td>
+                        <td>{{ entry.sources_cited }}</td>
+                        <td>{{ entry.get_status_display }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="subtle">Showing up to the 100 most recent queries.</p>
+{% else %}
+    <p>No chatbot queries have been recorded yet.</p>
+{% endif %}
+{% endblock %}

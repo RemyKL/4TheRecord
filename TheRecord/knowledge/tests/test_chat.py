@@ -1,9 +1,12 @@
 from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
+
 from knowledge.models import CareProfile
-from knowledge.rag.contracts import AnswerClaim, AnswerResult
+from knowledge.rag.contracts import AnswerClaim, AnswerResult, CitationSnapshot
+from log.models import QueryLog
 
 
 class ChatTests(TestCase):
@@ -45,12 +48,34 @@ class ChatTests(TestCase):
 
     @patch('knowledge.chat_views.answer_question')
     def test_route_profile_and_literal_text(self, service):
-        service.return_value = AnswerResult('answered', claims=(AnswerClaim('<script>alert(1)</script>', (1,)),))
+        service.return_value = AnswerResult(
+            'answered',
+            claims=(AnswerClaim('<script>alert(1)</script>', (1,)),),
+            citations=(CitationSnapshot(1, 5, "digest", "Source", "records.pdf", ()),),
+        )
         response = self.client.post(self.url, {'question': '  <b>When?</b>  ', 'profile_id': 999})
         service.assert_called_once_with(self.profile.pk, '<b>When?</b>')
         self.assertContains(response, '&lt;b&gt;When?&lt;/b&gt;')
         self.assertContains(response, '&lt;script&gt;alert(1)&lt;/script&gt;')
         self.assertNotContains(response, '<script>alert(1)</script>')
+        usage = QueryLog.objects.get()
+        self.assertEqual(usage.status, "answered")
+        self.assertEqual(usage.care_profile_id, self.profile.pk)
+        self.assertEqual(usage.sources_cited, 1)
+        self.assertGreaterEqual(usage.response_time_ms, 0)
+        self.assertIsNotNone(usage.created_at)
+        self.assertNotIn("question", {field.name for field in QueryLog._meta.fields})
+
+    @patch('knowledge.chat_views.answer_question', side_effect=RuntimeError("service failed"))
+    def test_failed_answer_attempt_is_logged_and_error_is_not_swallowed(self, service):
+        with self.assertRaisesMessage(RuntimeError, "service failed"):
+            self.client.post(self.url, {'question': 'When?'})
+
+        usage = QueryLog.objects.get()
+        self.assertEqual(usage.status, "error")
+        self.assertEqual(usage.care_profile_id, self.profile.pk)
+        self.assertEqual(usage.sources_cited, 0)
+        self.assertGreaterEqual(usage.response_time_ms, 0)
 
     @patch('knowledge.chat_views.answer_question')
     def test_statuses_and_fragment_contract(self, service):

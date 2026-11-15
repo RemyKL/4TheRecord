@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}4TheRecord{% endblock %}</title>
     <link rel="icon" type="image/svg+xml" href="{% static 'knowledge/logo.svg' %}">
-    <link rel="stylesheet" href="{% static 'knowledge/chat.css' %}">
+    <link rel="stylesheet" href="{% static 'knowledge/chat.css' %}?v=2">
     {% block scripts %}{% endblock %}
 </head>
 <body class="{% block page_class %}{% endblock %}">
@@ -18,6 +18,7 @@
             <a href="{% url 'home' %}" {% if active_page == 'home' %}aria-current="page"{% endif %}>Home</a>
             {% if profile %}<a href="{% url 'profile_chat' profile.pk %}" {% if active_page == 'chat' %}aria-current="page"{% endif %}>Chat</a>{% endif %}
             {% if user.is_authenticated %}<a href="{% url 'caregivers' %}" {% if active_page == 'caregivers' %}aria-current="page"{% endif %}>Caregivers</a>{% endif %}
+            {% if user.is_authenticated and user.is_active and user.is_staff %}<a href="{% url 'log.index' %}" {% if active_page == 'logs' %}aria-current="page"{% endif %}>Usage logs</a>{% endif %}
             <div class="account-nav">
             {% if user.is_authenticated %}
                 {% if user.is_staff %}<span class="demo-label">Staff demo</span>{% endif %}

@@ -15,7 +15,7 @@
             <a class="button" href="{% url 'login' %}?next={% url 'home' %}">Sign in <span aria-hidden="true">→</span></a>
             <a class="upload-link" href="{% url 'register' %}">Create an account</a>
         {% endif %}
-        {% if user.is_authenticated %}<a class="upload-link" href="{% url 'documents' %}">Upload a document</a>{% endif %}
+        {% if user.is_authenticated %}<a class="upload-link" href="{% url 'documents' %}?new=1">Upload a document</a>{% endif %}
     </div>
     <div class="home-art">{% include 'knowledge/record_illustration.html' %}</div>
 </section>

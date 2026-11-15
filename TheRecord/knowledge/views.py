@@ -17,6 +17,26 @@ from .models import CareProfile, KnowledgeSource
 logger = logging.getLogger(__name__)
 
 
+def document_preview_lines(content):
+    """Identify short title-style labels at the start of a text section."""
+    starts_section = True
+    connecting_words = {"and", "for", "in", "of", "the", "to", "&", "–", "—"}
+    for line in content.splitlines():
+        words = line.strip().removesuffix(":").split()
+        is_heading = (
+            starts_section
+            and 1 <= len(words) <= 8
+            and words[0][0].isupper()
+            and all(
+                word in connecting_words
+                or (word[0].isupper() and word.replace("-", "").isalpha())
+                for word in words
+            )
+        )
+        yield line, is_heading
+        starts_section = not line.strip()
+
+
 def demo_profile():
     """Testing entry point, not an account/profile selection policy."""
     # Unowned only: a user naming their own profile "[DEMO] …" must not become the staff demo.
@@ -46,21 +66,27 @@ def home(request):
                   "owns_profile": owned is not None, "can_chat": profile is not None or can_access_chat(request.user)})
 
 
+@never_cache
 @login_required
 @require_GET
 def documents(request):
     form = DocumentUploadForm(user=request.user)
     source = None
-    # Only preview this browser session's upload, and only if still accessible.
-    source_id = request.session.get("uploaded_source_id")
-    if source_id is not None:
+    # Consume a pending preview once, and only if still accessible. The home link starts a fresh upload.
+    source_id = request.session.pop("uploaded_source_id", None)
+    if source_id is not None and request.GET.get("new") != "1":
         source = (
             KnowledgeSource.objects.select_related("care_profile")
             .filter(pk=source_id, care_profile__in=form.fields["care_profile"].queryset)
             .first()
         )
-    return render(request, "knowledge/documents.html", {"form": form, "source": source, "can_chat": True,
-                  "profile": nav_profile(request.user)})
+    return render(request, "knowledge/documents.html", {
+        "form": form,
+        "source": source,
+        "preview_lines": document_preview_lines(source.content) if source else (),
+        "can_chat": True,
+        "profile": nav_profile(request.user),
+    })
 
 
 @login_required
@@ -89,4 +115,5 @@ def upload_document(request):
             return redirect("documents")
 
     return render(request, "knowledge/documents.html", {"form": form,
+                  "can_chat": True,
                   "profile": nav_profile(request.user)}, status=400)

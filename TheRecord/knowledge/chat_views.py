@@ -1,13 +1,20 @@
+import logging
 from datetime import datetime
+from time import perf_counter_ns
 from uuid import uuid4
 
+from django.db import DatabaseError
 from django.http import HttpResponseNotAllowed
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 
+from log.models import QueryLog
+
 from .access import accessible_profiles, is_signed_in
 from .forms import QuestionForm
 from .rag.service import answer_question
+
+logger = logging.getLogger(__name__)
 
 STATUS_CODES = {
     "answered": 200, "insufficient_evidence": 200, "conflicting_evidence": 200,
@@ -52,12 +59,28 @@ def profile_chat(request, profile_id):
             return render(request, "knowledge/chat_access.html", {"missing": True}, status=404)
         return denied(request, "You no longer have access to this care profile.", forbidden=True)
     form = QuestionForm(request.POST if request.method == "POST" else None)
-    context = {"profile": profile, "form": form, "active_page": "chat"}
+    context = {"profile": profile, "form": form, "active_page": "chat", "can_chat": True}
     code = 200
     if request.method == "POST":
         if form.is_valid():
             question = form.cleaned_data["question"]
-            result = answer_question(profile.pk, question)
+            started_ns = perf_counter_ns()
+            status = "error"
+            sources_cited = 0
+            try:
+                result = answer_question(profile.pk, question)
+                status = result.status
+                sources_cited = len(result.citations)
+            finally:
+                try:
+                    QueryLog.objects.create(
+                        care_profile_id=profile.pk,
+                        response_time_ms=max(0, (perf_counter_ns() - started_ns) // 1_000_000),
+                        sources_cited=sources_cited,
+                        status=status,
+                    )
+                except DatabaseError:
+                    logger.exception("Unable to save chatbot usage log")
             code = STATUS_CODES[result.status]
             message = result.answer
             if result.status == "knowledge_not_ready":
