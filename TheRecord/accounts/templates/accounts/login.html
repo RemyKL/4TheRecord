@@ -1,0 +1,12 @@
+{% extends 'knowledge/base.html' %}
+{% block title %}Sign in — 4TheRecord{% endblock %}
+{% block content %}
+<h1>Sign in</h1>
+<form method="post" action="{% url 'login' %}" class="account-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit">Sign in</button>
+</form>
+<p class="account-alt">New here? <a href="{% url 'register' %}">Create an account</a></p>
+{% endblock %}

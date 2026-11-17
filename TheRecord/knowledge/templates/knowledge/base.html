@@ -17,8 +17,17 @@
         <nav aria-label="Main navigation">
             <a href="{% url 'home' %}" {% if active_page == 'home' %}aria-current="page"{% endif %}>Home</a>
             {% if profile %}<a href="{% url 'profile_chat' profile.pk %}" {% if active_page == 'chat' %}aria-current="page"{% endif %}>Chat</a>{% endif %}
-            {% if can_chat %}<a href="{% url 'log.index' %}" {% if active_page == 'logs' %}aria-current="page"{% endif %}>Usage logs</a>{% endif %}
-            <span class="demo-label">Staff demo</span>
+            {% if user.is_authenticated %}<a href="{% url 'caregivers' %}" {% if active_page == 'caregivers' %}aria-current="page"{% endif %}>Caregivers</a>{% endif %}
+            {% if user.is_authenticated and user.is_active and user.is_staff %}<a href="{% url 'log.index' %}" {% if active_page == 'logs' %}aria-current="page"{% endif %}>Usage logs</a>{% endif %}
+            <div class="account-nav">
+            {% if user.is_authenticated %}
+                {% if user.is_staff %}<span class="demo-label">Staff demo</span>{% endif %}
+                <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="link-button">Sign out</button></form>
+            {% else %}
+                <a href="{% url 'login' %}" {% if active_page == 'login' %}aria-current="page"{% endif %}>Sign in</a>
+                <a href="{% url 'register' %}" {% if active_page == 'register' %}aria-current="page"{% endif %}>Create account</a>
+            {% endif %}
+            </div>
         </nav>
     </header>
     <main id="main">{% block content %}{% endblock %}</main>

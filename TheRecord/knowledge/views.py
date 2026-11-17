@@ -3,12 +3,13 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.db import DatabaseError, transaction
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
-from .access import can_access_chat
+from .access import can_access_chat, owned_profile
 from .forms import DocumentUploadForm
 from .models import CareProfile, KnowledgeSource
 
@@ -38,7 +39,8 @@ def document_preview_lines(content):
 
 def demo_profile():
     """Testing entry point, not an account/profile selection policy."""
-    profiles = CareProfile.objects.filter(display_name__regex=r"^\[DEMO\]")
+    # Unowned only: a user naming their own profile "[DEMO] …" must not become the staff demo.
+    profiles = CareProfile.objects.filter(owner__isnull=True, display_name__regex=r"^\[DEMO\]")
     configured = str(getattr(settings, "DEMO_CARE_PROFILE_ID", "")).strip()
     if configured:
         if not configured.isdecimal() or len(configured) > 19:
@@ -50,39 +52,47 @@ def demo_profile():
     return profiles.order_by("pk").first()
 
 
+def nav_profile(user):
+    """The profile linked from navigation: the user's own, else the staff demo."""
+    return owned_profile(user) or (demo_profile() if can_access_chat(user) else None)
+
+
 @never_cache
 @require_GET
 def home(request):
-    profile = demo_profile() if can_access_chat(request.user) else None
+    owned = owned_profile(request.user)
+    profile = nav_profile(request.user)
     return render(request, "knowledge/home.html", {"profile": profile, "active_page": "home",
-                  "can_chat": can_access_chat(request.user)})
+                  "owns_profile": owned is not None, "can_chat": profile is not None or can_access_chat(request.user)})
 
 
 @never_cache
+@login_required
 @require_GET
 def documents(request):
-    form = DocumentUploadForm()
+    form = DocumentUploadForm(user=request.user)
     source = None
-    # Consume a pending preview once. The home link starts a fresh upload.
+    # Consume a pending preview once, and only if still accessible. The home link starts a fresh upload.
     source_id = request.session.pop("uploaded_source_id", None)
     if source_id is not None and request.GET.get("new") != "1":
         source = (
             KnowledgeSource.objects.select_related("care_profile")
-            .filter(pk=source_id)
+            .filter(pk=source_id, care_profile__in=form.fields["care_profile"].queryset)
             .first()
         )
     return render(request, "knowledge/documents.html", {
         "form": form,
         "source": source,
         "preview_lines": document_preview_lines(source.content) if source else (),
-        "can_chat": can_access_chat(request.user),
-        "profile": demo_profile() if can_access_chat(request.user) else None,
+        "can_chat": True,
+        "profile": nav_profile(request.user),
     })
 
 
+@login_required
 @require_POST
 def upload_document(request):
-    form = DocumentUploadForm(request.POST, request.FILES)
+    form = DocumentUploadForm(request.POST, request.FILES, user=request.user)
     if form.is_valid():
         document = form.cleaned_data["document"]
         try:
@@ -105,5 +115,5 @@ def upload_document(request):
             return redirect("documents")
 
     return render(request, "knowledge/documents.html", {"form": form,
-                  "can_chat": can_access_chat(request.user),
-                  "profile": demo_profile() if can_access_chat(request.user) else None}, status=400)
+                  "can_chat": True,
+                  "profile": nav_profile(request.user)}, status=400)

@@ -1,13 +1,14 @@
 from django import forms
 from django.core.validators import FileExtensionValidator
 
+from .access import accessible_profiles
 from .models import CareProfile
 from .uploads import extract_pdf_text
 
 
 class DocumentUploadForm(forms.Form):
     care_profile = forms.ModelChoiceField(
-        queryset=CareProfile.objects.order_by("display_name", "pk"),
+        queryset=CareProfile.objects.none(),
         label="Care profile",
         empty_label="Select a care profile",
     )
@@ -17,6 +18,13 @@ class DocumentUploadForm(forms.Form):
         widget=forms.ClearableFileInput(attrs={"accept": ".pdf,application/pdf"}),
         help_text="Text-based PDF only. Maximum 10 MB and 50 pages.",
     )
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        profiles = accessible_profiles(user).order_by("display_name", "pk")
+        self.fields["care_profile"].queryset = profiles
+        if profiles.count() == 1:
+            self.fields["care_profile"].initial = profiles.get()
 
     def clean_document(self):
         document = self.cleaned_data["document"]

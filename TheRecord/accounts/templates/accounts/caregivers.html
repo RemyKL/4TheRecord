@@ -1,0 +1,55 @@
+{% extends 'knowledge/base.html' %}
+{% block title %}Manage caregivers — 4TheRecord{% endblock %}
+{% block content %}
+<h1>Manage caregivers</h1>
+{% for message in messages %}<p role="status" class="notice">{{ message }}</p>{% endfor %}
+
+{% if owned %}
+<p class="subtle">Caregivers you add can ask questions about <strong>{{ owned.display_name }}</strong>, upload documents to it and view those uploads. You can remove access at any time. It stops right away.</p>
+
+<section aria-labelledby="add-heading" class="caregiver-section">
+    <h2 id="add-heading">Add a caregiver</h2>
+    <form method="post" action="{% url 'caregivers' %}" class="account-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Give access</button>
+    </form>
+</section>
+
+<section aria-labelledby="current-heading" class="caregiver-section">
+    <h2 id="current-heading">People with access</h2>
+    {% if caregivers %}
+    <ul class="caregiver-list">
+        {% for access in caregivers %}
+        <li>
+            <div><span class="caregiver-name">{{ access.caregiver.username }}</span>
+                <span class="subtle">Added {{ access.granted_at|date:"M j, Y" }}</span></div>
+            <form method="post" action="{% url 'revoke_caregiver' access.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="secondary-button" aria-label="Remove access for {{ access.caregiver.username }}">Remove access</button>
+            </form>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>No one else has access to your care profile.</p>
+    {% endif %}
+</section>
+{% else %}
+<p>Only the owner of a care profile can manage its caregivers. Your account doesn't own a care profile.</p>
+{% endif %}
+
+<section aria-labelledby="shared-heading" class="caregiver-section">
+    <h2 id="shared-heading">Shared with you</h2>
+    {% if shared %}
+    <ul class="caregiver-list">
+        {% for item in shared %}
+        <li><span class="caregiver-name">{{ item.display_name }}</span>
+            <a href="{% url 'profile_chat' item.pk %}">Ask a question<span class="visually-hidden"> about {{ item.display_name }}</span></a></li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>No one has shared a care profile with you.</p>
+    {% endif %}
+</section>
+{% endblock %}

@@ -108,7 +108,7 @@ class ChatTests(TestCase):
         session.save()
         self.assertContains(self.client.get("/documents/"), self.url)
         self.client.logout()
-        self.assertNotContains(self.client.get("/documents/"), self.url)
+        self.assertRedirects(self.client.get("/documents/"), "/accounts/login/?next=/documents/")
 
     @patch('knowledge.chat_views.answer_question')
     def test_token_limit_is_associated_with_question_field(self, service):

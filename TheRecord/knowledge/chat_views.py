@@ -9,9 +9,9 @@ from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 
 from log.models import QueryLog
-from .access import can_access_chat
+
+from .access import accessible_profiles, is_signed_in
 from .forms import QuestionForm
-from .models import CareProfile
 from .rag.service import answer_question
 
 logger = logging.getLogger(__name__)
@@ -29,16 +29,35 @@ LABELS = {
 }
 
 
+def denied(request, message, forbidden=False):
+    """403 page, or a failed conversation turn when the chat script asked for one.
+
+    Access can be revoked mid-conversation; the turn explains why the question
+    was refused instead of surfacing as a generic connection error.
+    """
+    if request.method == "POST" and request.headers.get("X-Record-Fragment") == "turn":
+        context = {"turn_id": uuid4().hex, "question": request.POST.get("question", "")[:2000],
+                   "answer": message, "label": "Access removed", "success": False}
+        response = render(request, "knowledge/chat_turn.html", context, status=403)
+        response["X-Record-Fragment"] = "turn"
+        return response
+    return render(request, "knowledge/chat_access.html", {"forbidden": forbidden}, status=403)
+
+
 @never_cache
 def profile_chat(request, profile_id):
     # Do not disclose profile existence to unauthorized visitors.
-    if not can_access_chat(request.user):
-        return render(request, "knowledge/chat_access.html", status=403)
+    if not is_signed_in(request.user):
+        return denied(request, "Sign in again to keep asking questions.")
     if request.method not in ("GET", "POST"):
         return HttpResponseNotAllowed(["GET", "POST"])
-    profile = CareProfile.objects.filter(pk=profile_id).first()
+    profile = accessible_profiles(request.user).filter(pk=profile_id).first()
     if profile is None:
-        return render(request, "knowledge/chat_access.html", {"missing": True}, status=404)
+        # Staff see "not found" and everyone else "forbidden", in both cases
+        # whether or not the profile exists, so neither response reveals it.
+        if request.user.is_staff:
+            return render(request, "knowledge/chat_access.html", {"missing": True}, status=404)
+        return denied(request, "You no longer have access to this care profile.", forbidden=True)
     form = QuestionForm(request.POST if request.method == "POST" else None)
     context = {"profile": profile, "form": form, "active_page": "chat", "can_chat": True}
     code = 200

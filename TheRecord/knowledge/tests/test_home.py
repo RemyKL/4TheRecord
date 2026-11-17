@@ -11,7 +11,8 @@ class HomeTests(TestCase):
 
     def test_public_home_offers_sign_in_without_disclosing_profiles(self):
         response = self.client.get('/')
-        self.assertContains(response, 'Staff sign in')
+        self.assertContains(response, '/accounts/login/')
+        self.assertContains(response, '/accounts/register/')
         self.assertNotContains(response, self.demo.display_name)
         self.assertNotContains(response, 'multipart/form-data')
 
