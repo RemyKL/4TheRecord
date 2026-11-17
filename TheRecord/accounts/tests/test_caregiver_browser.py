@@ -6,6 +6,7 @@ from unittest import skipUnless
 from unittest.mock import patch
 
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.test import override_settings
 
 from accounts.models import CaregiverAccess
 from knowledge.models import CareProfile
@@ -16,6 +17,7 @@ SCRIPT = Path(__file__).resolve().parents[2] / "knowledge/tests/browser/caregive
 
 
 @skipUnless(os.environ.get("RUN_BROWSER_TESTS") == "1", "Optional Playwright integration; see README")
+@override_settings(DOCUMENT_INDEXING_MODE="queued")
 class CaregiverBrowserTests(StaticLiveServerTestCase):
     """Register → grant → caregiver chats/uploads → revoke → caregiver blocked, in a real browser."""
 

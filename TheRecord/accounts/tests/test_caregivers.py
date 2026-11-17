@@ -2,7 +2,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 
 from accounts.models import CaregiverAccess
 from knowledge.models import CareProfile, KnowledgeSource
@@ -16,6 +16,7 @@ def pdf(name="visit.pdf"):
     return SimpleUploadedFile(name, synthetic_pdf(), content_type="application/pdf")
 
 
+@override_settings(DOCUMENT_INDEXING_MODE="queued")
 class CaregiverFlowTests(TestCase):
     """Owner grants, caregiver uses chat/uploads/previews, owner revokes, caregiver is blocked."""
 
@@ -177,6 +178,7 @@ class CaregiverFlowTests(TestCase):
         self.assertNotContains(response, "Rosa Synthetic", status_code=403)
 
 
+@override_settings(DOCUMENT_INDEXING_MODE="queued")
 class StaffBypassTests(TestCase):
     """Staff keep the synthetic demo but never reach a user's profile without a grant."""
 

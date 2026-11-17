@@ -13,9 +13,12 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from .access import can_access_chat, owned_profile
-from .document_indexing import FAILED, UNQUEUED, index_status
+from .document_indexing import FAILED, READY, UNQUEUED, index_status
 from .forms import DocumentUploadForm
 from .models import CareProfile, KnowledgeSource
+from .rag import embedding
+from .rag.errors import RAGError
+from .rag.indexing import prepare_index, replace_index, write_chunks
 
 
 logger = logging.getLogger(__name__)
@@ -87,6 +90,7 @@ def documents(request):
     documents = KnowledgeSource.objects.filter(
         care_profile__in=form.fields["care_profile"].queryset,
     ).select_related("care_profile").prefetch_related("chunks").order_by("-pk")
+    inline = settings.DOCUMENT_INDEXING_MODE == "inline"
     document_page = Paginator(documents, 25).get_page(request.GET.get("page"))
     rows = []
     for document in document_page:
@@ -99,6 +103,8 @@ def documents(request):
     return render(request, "knowledge/documents.html", {
         "form": form,
         "document_rows": rows,
+        "inline_indexing": inline,
+        "search_status": index_status(source) if source else None,
         "document_page": document_page,
         "source": source,
         "preview_lines": document_preview_lines(source.content) if source else (),
@@ -111,31 +117,52 @@ def documents(request):
 @require_POST
 def upload_document(request):
     form = DocumentUploadForm(request.POST, request.FILES, user=request.user)
+    inline = settings.DOCUMENT_INDEXING_MODE == "inline"
+    status_code = 400
     if form.is_valid():
         document = form.cleaned_data["document"]
+        profile = form.cleaned_data["care_profile"]
         try:
+            if inline:
+                metadata, passages = prepare_index(form.extracted_text, embedding.get_embedder())
+                if not passages:
+                    raise RAGError("knowledge_not_ready", "unindexable_source")
+                if not form.fields["care_profile"].queryset.filter(pk=profile.pk).exists():
+                    raise Http404
+            else:
+                metadata = {"index_due_at": timezone.now()}
+
             with transaction.atomic():
                 source = KnowledgeSource.objects.create(
-                    care_profile=form.cleaned_data["care_profile"],
+                    care_profile=profile,
                     title=Path(document.name).stem,
                     content=form.extracted_text,
                     source_reference=document.name,
-                    index_due_at=timezone.now(),
+                    **metadata,
                 )
+                if inline:
+                    write_chunks(source.pk, passages)
+        except RAGError as exc:
+            logger.warning("Unable to index an uploaded document (%s)", exc.reason)
+            if exc.status == "unavailable":
+                form.add_error(None, "Search is temporarily unavailable. Try uploading again later.")
+                status_code = 503
+            else:
+                form.add_error(None, "The PDF could not be indexed for search. Try another text-based PDF.")
         except DatabaseError:
             logger.exception("Unable to save the uploaded knowledge source")
             form.add_error(None, "The document could not be saved. Please try again.")
+            status_code = 503
         else:
             request.session["uploaded_source_id"] = source.pk
             messages.success(
-                request,
-                f'Uploaded "{source.title}" to {source.care_profile.display_name}.',
+                request, f'Uploaded "{source.title}" to {profile.display_name}.', extra_tags="document-upload",
             )
             return redirect("documents")
 
-    return render(request, "knowledge/documents.html", {"form": form,
-                  "can_chat": True,
-                  "profile": nav_profile(request.user)}, status=400)
+    return render(request, "knowledge/documents.html", {
+        "form": form, "inline_indexing": inline, "can_chat": True, "profile": nav_profile(request.user),
+    }, status=status_code)
 
 
 def manages_index(user, source):
@@ -149,9 +176,26 @@ def retry_document_index(request, source_id):
     source = get_object_or_404(KnowledgeSource.objects.select_related("care_profile"), pk=source_id)
     if not manages_index(request.user, source):
         raise Http404
-    if index_status(source) in (FAILED, UNQUEUED):
-        KnowledgeSource.objects.filter(
-            pk=source.pk, care_profile__owner_id=source.care_profile.owner_id,
-            index_due_at__isnull=True, index_attempts=source.index_attempts,
-        ).update(index_due_at=timezone.now(), index_attempts=0)
+    status = index_status(source)
+    current = KnowledgeSource.objects.filter(
+        pk=source.pk, care_profile__owner_id=source.care_profile.owner_id,
+        content=source.content, index_attempts=source.index_attempts, index_due_at=source.index_due_at,
+        indexed_digest=source.indexed_digest, index_signature=source.index_signature,
+        indexed_chunk_count=source.indexed_chunk_count,
+    )
+    if settings.DOCUMENT_INDEXING_MODE == "inline" and status in (FAILED, UNQUEUED):
+        try:
+            metadata, passages = prepare_index(source.content, embedding.get_embedder())
+            metadata.update(index_due_at=None, index_attempts=0)
+            replace_index(current, source.pk, metadata, passages)
+        except RAGError as exc:
+            logger.warning("Unable to index saved source %s (%s)", source.pk, exc.reason)
+            messages.error(request, "The document could not be indexed. Refresh Documents before trying again.")
+        except DatabaseError:
+            logger.exception("Unable to save the index for source %s", source.pk)
+            messages.error(request, "The document index could not be saved. Try again.")
+        else:
+            messages.success(request, READY)
+    elif settings.DOCUMENT_INDEXING_MODE == "queued" and status in (FAILED, UNQUEUED):
+        current.update(index_due_at=timezone.now(), index_attempts=0)
     return redirect("documents")

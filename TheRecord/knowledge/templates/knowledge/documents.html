@@ -1,10 +1,16 @@
 {% extends 'knowledge/base.html' %}
+{% load static %}
+{% block scripts %}{% if inline_indexing %}<script defer src="{% static 'knowledge/document_upload.js' %}"></script>{% endif %}{% endblock %}
 {% block title %}Document uploads — 4TheRecord{% endblock %}
 {% block content %}
 <h1>Document uploads</h1>
+{% for message in messages %}
+    {% if message.extra_tags != 'document-upload' or source %}
+        <p class="section-kicker" role="status">{{ message }}</p>
+    {% endif %}
+{% endfor %}
 {% if source %}
     <section class="document-panel" aria-labelledby="saved-document-title">
-        {% for message in messages %}<p class="section-kicker" role="status">{{ message }}</p>{% endfor %}
         <h2 id="saved-document-title">{{ source.title }}</h2>
         <table class="document-metadata" aria-label="Document details">
             <tbody>
@@ -15,6 +21,10 @@
                 <tr>
                     <th scope="row">Source file</th>
                     <td>{{ source.source_reference|default:"—" }}</td>
+                </tr>
+                <tr>
+                    <th scope="row">Search status</th>
+                    <td>{{ search_status }}</td>
                 </tr>
                 <tr>
                     <th scope="row">Last updated</th>
@@ -35,9 +45,6 @@
         </p>
         {% if can_chat %}<p class="document-chat"><a href="{% url 'profile_chat' source.care_profile_id %}">Ask about this care profile</a></p>{% endif %}
     </section>
-{% else %}
-    {# Consume stale upload messages without showing them on a fresh form. #}
-    {% for message in messages %}{% endfor %}
 {% endif %}
 
 <section class="document-panel" aria-labelledby="document-form-title">
@@ -47,6 +54,7 @@
             {% csrf_token %}
             {{ form.as_p }}
             {% if form.errors %}<p>Select the PDF again before retrying.</p>{% endif %}
+            {% if inline_indexing %}<p>Keep this page open while the PDF is indexed. If the page times out, check Documents before uploading again.</p>{% endif %}
             <button type="submit">Upload</button>
         </form>
     {% else %}
@@ -71,7 +79,7 @@
                         {% if row.can_retry %}
                             <form method="post" action="{% url 'retry_document_index' row.source.pk %}">
                                 {% csrf_token %}
-                                <button type="submit">Retry indexing</button>
+                                <button type="submit">{% if inline_indexing %}Index now{% else %}Retry indexing{% endif %}</button>
                             </form>
                         {% endif %}
                     </td>

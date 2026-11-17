@@ -12,11 +12,16 @@ https://docs.djangoproject.com/en/5.0/ref/settings/
 
 from pathlib import Path
 import os
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR.parent / ".env", override=False)
+
+DOCUMENT_INDEXING_MODE = os.environ.get("DOCUMENT_INDEXING_MODE", "inline").strip() or "inline"
+if DOCUMENT_INDEXING_MODE not in {"inline", "queued"}:
+    raise ImproperlyConfigured("DOCUMENT_INDEXING_MODE must be inline or queued")
 
 RAG_MODEL_CACHE = BASE_DIR.parent / ".cache" / "sentence-transformers"
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")

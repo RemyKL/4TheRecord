@@ -2,7 +2,7 @@ from io import BytesIO
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from pypdf import PdfWriter
 from pypdf.generic import DictionaryObject, NameObject, DecodedStreamObject
 
@@ -22,6 +22,7 @@ def synthetic_pdf():
     return output.getvalue()
 
 
+@override_settings(DOCUMENT_INDEXING_MODE="queued")
 class UploadRegressionTests(TestCase):
     def setUp(self):
         self.client.force_login(get_user_model().objects.create_user("upload-staff", is_staff=True))

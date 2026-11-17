@@ -60,45 +60,48 @@ Replace `PROFILE_ID` with the synthetic profile ID printed by `seed_demo_records
 Seeding is idempotent and does not overwrite existing records. These records are
 clearly named `[DEMO] ... — synthetic`.
 
-For uploaded synthetic PDFs, create a care profile through Django admin first:
+### Upload and search on PythonAnywhere Free
+
+In the website's virtualenv, from the deployed repo root, run:
 
 ```sh
-python TheRecord/manage.py createsuperuser
-python TheRecord/manage.py runserver
+python TheRecord/manage.py migrate --noinput
+python TheRecord/manage.py prepare_embeddings
 ```
 
-Visit `/admin/` to create the profile and `/documents/` to upload a text-based PDF.
-With the indexing worker running, uploads become searchable automatically. Refresh
-Documents to see each file's status. The care-profile owner can retry failed jobs
-there. Staff can retry jobs for unowned demo profiles.
+Use the same Django settings and database as the site's WSGI process. If the
+deployment serves a collected static directory, run `collectstatic --noinput`
+with its configured `STATIC_ROOT` to publish the updated upload script. Resolve
+any model setup error before reloading the site. Ensure the web process can
+load the cached model and reach Gemini. Stop any existing indexing worker
+before switching to inline mode, leave `DOCUMENT_INDEXING_MODE` unset, and
+reload the website from PythonAnywhere's Web tab.
 
-### Run the document indexing worker
+Register at `/accounts/register/` and upload a text-based PDF at `/documents/`.
+The upload response shows **Ready to search** after indexing succeeds, and the
+user can follow its chat link and ask right away. No worker is needed. If an
+upload times out, check Documents before trying again. Care-profile owners can
+use **Index now** in Documents to recover older pending or failed uploads.
+Staff can do the same for unowned demo profiles.
 
-From the deployed repo root, prepare the local embedding model and migrate the
-database before starting the worker:
+### Optional document indexing worker
+
+For deployments with a supervised worker, set `DOCUMENT_INDEXING_MODE=queued`
+in the web app and worker environments. Prepare embeddings and migrate using
+the same virtualenv and settings as the web app, then start the worker:
 
 ```sh
-python TheRecord/manage.py prepare_embeddings
-python TheRecord/manage.py migrate
 python TheRecord/manage.py process_document_indexes --backfill
 ```
 
-Run the last command as a supervised, long-lived process alongside Django. Both
-processes must use the same settings, persistent database, and embedding model
-revision. With the repo's SQLite settings, run one worker on the same host as
-Django and point both processes at the same persistent database file (the
-`RAG_EVALUATION_DB` setting, if supplied). A worker on a separate container
-filesystem will never see the web process's uploads.
-
-`--backfill` queues existing missing, corrupt, or stale indexes at startup.
-Jobs that already exhausted their retries can be retried from Documents. Start
-with `--backfill` again after changing the embedding model or chunk format. Stop
-the old worker before rolling out a different index format. Check startup logs
-for model-loading failures and retry exhaustion. If the process exits during a
-job, the supervisor restarts it and the claim expires after 15 minutes.
-`--once` exits when all
-currently due jobs have been handled, though delayed retries may remain.
-`index_knowledge --source-id ID` is still available for manual repairs.
+Both processes must use the same persistent database and embedding model
+revision. With SQLite, run one worker and point it at the same database file
+as Django. If you set `RAG_EVALUATION_DB`, use the same absolute path for both
+processes. `--backfill` queues old missing, corrupt, or stale indexes.
+`--once` drains jobs currently due and exits, which can be used as a one-time
+backfill in either mode. A crashed worker's claim expires after 15 minutes
+and can then be handled after restart, subject to the retry limit.
+`index_knowledge --source-id ID` remains available for manual repairs.
 
 The CLI emits JSON with status, answer, claims, and citation snapshots. Every claim
 references application-numbered citations. Each citation contains its source title,
@@ -184,7 +187,7 @@ See `docs/us3-validation.md` for the observed results and remaining limitations.
 ## Team integration and runtime limits
 
 - Andy retains ingestion/canonical preprocessing ownership. Retrieval indexing reads
-  those sources through existing models. The document indexing worker processes uploads.
+  those sources through existing models. New uploads are indexed inline by default.
 - Dhruv supplies end-user profile authorization and selection. No new public endpoint
   bypasses that dependency. The existing uploader still has its original access behavior.
 - Vedant handles deployment and later dynamic prompt selection. Local embeddings run
@@ -203,9 +206,9 @@ createsuperuser` from `TheRecord/` if needed). This is temporary staff-only acce
 for synthetic-data testing, pending US13 care-profile permissions. The latest
 upload preview also links to its profile's conversation for staff.
 
-Use the existing seed/index commands for demo records or start the document indexing
-worker with `--backfill`. Uploads are queued automatically. The page uses the US3 local retrieval/Gemini service and
-its configured model; do not enter real patient information. Each question is
+Use the existing seed/index commands for demo records. New uploads are indexed
+when uploaded by default. Chat uses local retrieval and the configured Gemini
+model. Do not enter real patient information. Each question is
 independent. Enhanced conversation history lives only in the page, and a GET
 refresh clears it. With JavaScript disabled, the normal form shows the latest
 result; refreshing that POST may resubmit the question. Failed requests retain

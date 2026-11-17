@@ -4,6 +4,7 @@ import logging
 from datetime import timedelta
 from types import SimpleNamespace
 
+from django.conf import settings
 from django.db.models import F
 from django.utils import timezone
 
@@ -37,7 +38,7 @@ def index_status(source):
     if has_valid_index(source, index_format):
         return READY
     if source.index_due_at is not None:
-        return PROCESSING
+        return PROCESSING if settings.DOCUMENT_INDEXING_MODE == "queued" else UNQUEUED
     return FAILED if source.index_attempts >= MAX_ATTEMPTS else UNQUEUED
 
 

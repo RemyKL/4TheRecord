@@ -2,7 +2,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.db.models import ProtectedError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from knowledge.models import CareProfile
 from knowledge.rag.contracts import AnswerResult
@@ -87,6 +87,7 @@ class LoginLogoutTests(TestCase):
         self.assertIn("_auth_user_id", self.client.session)
 
 
+@override_settings(DOCUMENT_INDEXING_MODE="queued")
 class OwnershipTests(TestCase):
     def setUp(self):
         register(self.client, "rosa", "Rosa Synthetic")
