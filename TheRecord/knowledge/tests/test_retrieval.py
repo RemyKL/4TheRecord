@@ -51,7 +51,7 @@ class RetrievalTests(TestCase):
                 with self.assertRaises(RAGError):
                     self.retrieve()
                 KnowledgeSource.objects.filter(pk=source.pk).update(**original)
-        source.chunks.update(embedding=[0.0] * 384)
+        source.chunks.update(embedding=[0.0] * self.embedder.dimension)
         with self.assertRaises(RAGError):
             self.retrieve()
 
@@ -81,7 +81,7 @@ class RetrievalTests(TestCase):
         for n in range(8):
             self.source(f"Appointment note {n}")
         self.assertEqual(len(self.retrieve().passages), 6)
-        for question in ("", " \n", None, "a" * 2001, "a " * 511):
+        for question in ("", " \n", None, "a" * 2001):
             with self.subTest(question=str(question)[:20]), self.assertRaises(RAGError) as error:
                 self.retrieve(question)
             self.assertEqual(error.exception.status, "invalid_input")

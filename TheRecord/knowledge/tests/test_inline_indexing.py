@@ -56,7 +56,7 @@ class InlineIndexingTests(TestCase):
     def test_unavailable_model_does_not_leave_an_unindexed_upload(self):
         with patch(
             "knowledge.rag.embedding.get_embedder",
-            side_effect=RAGError("unavailable", "embedding_model_unavailable"),
+            side_effect=RAGError("unavailable", "embedding_http_429"),
         ), self.assertLogs("knowledge.views", level="WARNING"):
             self.assertContains(self.upload(), "Search is temporarily unavailable", status_code=503)
         self.assertFalse(KnowledgeSource.objects.exists())
@@ -69,10 +69,16 @@ class InlineIndexingTests(TestCase):
         self.assertFalse(KnowledgeSource.objects.exists())
         self.assertFalse(KnowledgeChunk.objects.exists())
 
-    def test_owner_can_index_pending_legacy_upload_from_documents(self):
+    def test_owner_can_replace_a_minilm_index_without_uploading_again(self):
         source = KnowledgeSource.objects.create(
             care_profile=self.profile, title="Pending PDF", content="Appointment at noon", index_due_at=timezone.now(),
         )
+        old_chunk = KnowledgeChunk.objects.create(
+            source=source, ordinal=0, text=source.content, embedding=[1.0] + [0.0] * 383,
+        )
+        source.index_signature = "sentence-transformers/multi-qa-MiniLM-L6-cos-v1:legacy"
+        source.indexed_chunk_count = 1
+        source.save()
         self.assertContains(self.client.get("/documents/"), "Index now")
         with patch("knowledge.rag.embedding.INDEX_SIGNATURE", self.embedder.signature), patch(
             "knowledge.rag.embedding.get_embedder", return_value=self.embedder
@@ -81,7 +87,9 @@ class InlineIndexingTests(TestCase):
             self.assertContains(response, "Ready to search")
         source.refresh_from_db()
         self.assertIsNone(source.index_due_at)
-        self.assertTrue(source.chunks.exists())
+        self.assertEqual(source.content, "Appointment at noon")
+        self.assertEqual(len(source.chunks.get().embedding), self.embedder.dimension)
+        self.assertFalse(KnowledgeChunk.objects.filter(pk=old_chunk.pk).exists())
 
     def test_failed_retry_preserves_previous_index(self):
         source = KnowledgeSource.objects.create(

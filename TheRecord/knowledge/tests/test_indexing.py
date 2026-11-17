@@ -9,15 +9,15 @@ from knowledge.tests.helpers import FakeEmbedder
 class ChunkingTests(SimpleTestCase):
     def split(self, text, **kwargs):
         from knowledge.rag.indexing import split_text
-        return split_text(text, FakeEmbedder.tokenizer, **kwargs)
+        return split_text(text, **kwargs)
 
-    def test_chunking_covers_source_and_respects_token_budget(self):
+    def test_chunking_covers_source_and_respects_character_budget(self):
         text = " ".join(f"word{n}" for n in range(700))
         chunks = self.split(text)
         self.assertGreater(len(chunks), 2)
         for chunk in chunks:
             self.assertIn(chunk, text)
-            self.assertLessEqual(len(FakeEmbedder.tokenizer(chunk)["input_ids"]), 240)
+            self.assertLessEqual(len(chunk), 1100)
         self.assertEqual(set(" ".join(chunks).split()), set(text.split()))
 
     def test_preserves_unicode_numbers_and_negation(self):
@@ -27,14 +27,12 @@ class ChunkingTests(SimpleTestCase):
     def test_blank_text_has_no_chunks(self):
         self.assertEqual(self.split(" \n\t"), [])
 
-    def test_tokenizer_ignored_combining_marks_are_preserved(self):
-        from knowledge.rag.indexing import split_text
-        class AccentTokenizer:
-            def num_special_tokens_to_add(self, pair=False):
-                return 2
-            def __call__(self, text, **kwargs):
-                return {"input_ids": [1, 2, 3], "offset_mapping": [(0, 4)]}
-        self.assertEqual(split_text("Cafe\u0301", AccentTokenizer()), ["Cafe\u0301"])
+    def test_preserves_combining_marks(self):
+        self.assertEqual(self.split("Cafe\u0301"), ["Cafe\u0301"])
+
+    def test_splits_long_unbroken_text_with_overlap(self):
+        text = "字" * 1600
+        self.assertEqual(self.split(text), [text[:1100], text[980:]])
 
 
 class IndexingTests(TestCase):
@@ -74,7 +72,8 @@ class IndexingTests(TestCase):
         original = self.source.chunks.get().pk
         self.source.content = "Changed note"
         self.source.save()
-        for invalid in ([1.0], [float("nan")] * 384, [0.0] * 384, [10 ** 400] + [0.0] * 383):
+        dimension = FakeEmbedder.dimension
+        for invalid in ([1.0], [float("nan")] * dimension, [0.0] * dimension, [10 ** 400] + [0.0] * (dimension - 1)):
             with self.subTest(vector=invalid[:1]), patch.object(FakeEmbedder, "encode_documents", return_value=[invalid]):
                 with self.assertRaises(RAGError):
                     self.index()

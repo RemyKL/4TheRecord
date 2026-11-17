@@ -8,7 +8,7 @@ from knowledge.rag.errors import RAGError
 
 
 class Command(BaseCommand):
-    help = "Process uploaded documents using the local embedding model."
+    help = "Process uploaded synthetic documents using Gemini embeddings."
 
     def add_arguments(self, parser):
         parser.add_argument("--once", action="store_true", help="Exit when no jobs are due.")

@@ -57,7 +57,7 @@ def run_cases(embedder, *, live=False, case_ids=(), delay=13, emit=print, suite=
         raise ValueError("Unknown evaluation case")
     results = []
     for index, case in enumerate(selected):
-        if live and index and delay:
+        if index and delay:
             time.sleep(delay)  # Explicit pacing, not a retry. Service still makes one attempt.
         profile = CareProfile.objects.create(display_name=f"[EVAL] {case['id']}")
         other = CareProfile.objects.create(display_name=f"[EVAL OTHER] {case['id']}")

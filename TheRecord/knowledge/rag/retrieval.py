@@ -37,8 +37,6 @@ def retrieve(profile_id, question, embedder=None):
     if not nonempty:
         return EvidenceSnapshot(profile_id, revision, ())
     embedder = embedder or get_embedder()
-    if len(embedder.tokenizer(question, add_special_tokens=True, truncation=False)["input_ids"]) > embedder.token_limit:
-        raise RAGError("invalid_input", "question_token_limit")
     eligible = []
     for source in nonempty:
         chunks = list(source.chunks.all())

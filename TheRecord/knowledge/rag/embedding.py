@@ -1,14 +1,20 @@
 import math
-from functools import lru_cache
+from time import monotonic
 
+import httpx
 from django.conf import settings
+from google import genai
+from google.genai import errors, types
 
 from .errors import RAGError
 
-MODEL_ID = "sentence-transformers/multi-qa-MiniLM-L6-cos-v1"
-MODEL_REVISION = "b207367332321f8e44f96e224ef15bc607f4dbf0"
-INDEX_SIGNATURE = f"{MODEL_ID}@{MODEL_REVISION}:offset-v2:240:32"
-DIMENSION = 384
+MODEL_ID = "gemini-embedding-2"
+DIMENSION = 768
+PASSAGE_CHAR_LIMIT = 1100
+PASSAGE_OVERLAP = 120
+INDEX_SIGNATURE = f"{MODEL_ID}:{DIMENSION}:qa-char-v1:{PASSAGE_CHAR_LIMIT}:{PASSAGE_OVERLAP}"
+DOCUMENT_BATCH_SIZE = 32
+EMBEDDING_TIMEOUT_SECONDS = 20
 
 
 def validate_vector(vector, dimension=DIMENSION):
@@ -20,39 +26,75 @@ def validate_vector(vector, dimension=DIMENSION):
         raise RAGError("knowledge_not_ready", "invalid_embedding")
 
 
-class LocalEmbedder:
+class GeminiEmbedder:
     dimension = DIMENSION
     signature = INDEX_SIGNATURE
 
-    def __init__(self, *, download=False):
-        # Import the large ML stack only for commands/services which actually need it.
-        try:
-            from sentence_transformers import SentenceTransformer
-            self.model = SentenceTransformer(
-                MODEL_ID, revision=MODEL_REVISION, device="cpu",
-                cache_folder=str(settings.RAG_MODEL_CACHE), local_files_only=not download,
-                trust_remote_code=False, model_kwargs={"use_safetensors": True},
-            )
-            self.tokenizer = self.model.tokenizer
-            self.token_limit = self.model.max_seq_length
-        except (ImportError, OSError, ValueError, RuntimeError) as exc:
-            raise RAGError("unavailable", "embedding_model_unavailable") from exc
+    def __init__(self, api_key, *, http_client=None):
+        if not api_key:
+            raise RAGError("unavailable", "embedding_not_configured")
+        self.api_key = api_key
+        self.http_client = http_client
 
     def encode_documents(self, texts):
-        try:
-            return self.model.encode_document(
-                texts, normalize_embeddings=True, show_progress_bar=False,
-            ).tolist()
-        except (OSError, ValueError, RuntimeError) as exc:
-            raise RAGError("unavailable", "embedding_failed") from exc
+        return self._encode([f"title: none | text: {text}" for text in texts])
 
     def encode_query(self, text):
+        return self._encode([f"task: question answering | query: {text}"])[0]
+
+    def _encode(self, inputs):
+        if not inputs:
+            return []
+
+        deadline = monotonic() + EMBEDDING_TIMEOUT_SECONDS
+        vectors = []
         try:
-            return self.model.encode_query(text, normalize_embeddings=True).tolist()
-        except (OSError, ValueError, RuntimeError) as exc:
-            raise RAGError("unavailable", "embedding_failed") from exc
+            with genai.Client(
+                api_key=self.api_key,
+                vertexai=False,
+                http_options=types.HttpOptions(
+                    timeout=EMBEDDING_TIMEOUT_SECONDS * 1000,
+                    retry_options=types.HttpRetryOptions(attempts=1),
+                    httpx_client=self.http_client,
+                ),
+            ) as client:
+                for offset in range(0, len(inputs), DOCUMENT_BATCH_SIZE):
+                    remaining_ms = int((deadline - monotonic()) * 1000)
+                    if remaining_ms <= 0:
+                        raise RAGError("unavailable", "embedding_timeout")
+
+                    batch = inputs[offset:offset + DOCUMENT_BATCH_SIZE]
+                    # A Content object per passage keeps Gemini from aggregating them.
+                    response = client.models.embed_content(
+                        model=MODEL_ID,
+                        contents=[types.Content(parts=[types.Part.from_text(text=text)]) for text in batch],
+                        config=types.EmbedContentConfig(
+                            output_dimensionality=self.dimension,
+                            http_options=types.HttpOptions(timeout=remaining_ms),
+                        ),
+                    )
+                    if monotonic() >= deadline:
+                        raise RAGError("unavailable", "embedding_timeout")
+                    embeddings = response.embeddings or []
+                    if len(embeddings) != len(batch):
+                        raise RAGError("unavailable", "invalid_embedding_count")
+                    for item in embeddings:
+                        try:
+                            validate_vector(item.values, self.dimension)
+                        except RAGError:
+                            raise RAGError("unavailable", "invalid_embedding_response") from None
+                        vectors.append(item.values)
+        except errors.APIError as exc:
+            raise RAGError("unavailable", f"embedding_http_{exc.code}") from None
+        except httpx.TimeoutException:
+            raise RAGError("unavailable", "embedding_timeout") from None
+        except (httpx.HTTPError, OSError):
+            raise RAGError("unavailable", "embedding_request_failed") from None
+        except (ValueError, TypeError, AttributeError):
+            raise RAGError("unavailable", "invalid_embedding_response") from None
+
+        return vectors
 
 
-@lru_cache(maxsize=1)
 def get_embedder():
-    return LocalEmbedder()
+    return GeminiEmbedder(settings.GEMINI_API_KEY)

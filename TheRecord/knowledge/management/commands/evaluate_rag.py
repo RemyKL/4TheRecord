@@ -12,26 +12,26 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
 from knowledge.evaluation.runner import run_cases, selected_cases_passed
-from knowledge.rag.embedding import get_embedder, MODEL_ID, MODEL_REVISION
+from knowledge.rag.embedding import get_embedder, INDEX_SIGNATURE, MODEL_ID
 from knowledge.rag.errors import RAGError
 
 
 class Command(BaseCommand):
-    help = "Opt-in synthetic evaluation in a disposable SQLite database. --live sends synthetic questions to Gemini."
+    help = "Evaluate Gemini retrieval with synthetic data in disposable SQLite. --live also checks generated answers."
 
     def add_arguments(self, parser):
         parser.add_argument("--live", action="store_true")
         parser.add_argument("--suite", choices=("acceptance", "regression"), default="acceptance")
         parser.add_argument("--case", action="append", default=[], dest="case_ids")
-        parser.add_argument("--delay", type=float, default=13, help="Seconds between live cases (no retries).")
+        parser.add_argument("--delay", type=float, default=13, help="Seconds between cases (no retries).")
         parser.add_argument("--report", default="")
         parser.add_argument("--isolated-worker", action="store_true", help="Internal subprocess flag.")
 
     def handle(self, *args, **options):
         if options["delay"] < 0:
             raise CommandError("Delay must be nonnegative")
-        if options["live"] and not settings.GEMINI_API_KEY:
-            raise CommandError("Set GEMINI_API_KEY in the ignored root .env before using --live")
+        if not settings.GEMINI_API_KEY:
+            raise CommandError("Set GEMINI_API_KEY in the ignored root .env before running the evaluation")
         report_prefix = "us3-regression" if options["suite"] == "regression" else "us3"
         report_name = report_prefix + ("-live.json" if options["live"] else "-retrieval.json")
         report_path = Path(options["report"] or settings.BASE_DIR.parent / ".cache" / report_name).resolve()
@@ -61,15 +61,15 @@ class Command(BaseCommand):
             start = time.perf_counter()
             embedder = get_embedder()
             embedder.encode_query("Synthetic warm-up")
-            warmup = time.perf_counter() - start
+            probe_seconds = time.perf_counter() - start
             report = run_cases(embedder, live=options["live"], case_ids=options["case_ids"],
                                delay=options["delay"], emit=self.stdout.write, suite=options["suite"])
         except (RAGError, ValueError) as exc:
             raise CommandError(exc.reason if isinstance(exc, RAGError) else str(exc)) from None
         memory = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        report.update(embedding_model=MODEL_ID, embedding_revision=MODEL_REVISION,
+        report.update(embedding_model=MODEL_ID, index_signature=INDEX_SIGNATURE,
                       gemini_model=settings.GEMINI_MODEL if options["live"] else None,
-                      model_warmup_seconds=round(warmup, 3),
+                      embedding_probe_seconds=round(probe_seconds, 3),
                       peak_memory_mib=round(memory / (1024 ** 2 if sys.platform == "darwin" else 1024), 1))
         report_path.parent.mkdir(parents=True, exist_ok=True)
         report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False))

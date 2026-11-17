@@ -7,7 +7,7 @@ from knowledge.rag.indexing import index_source
 
 
 class Command(BaseCommand):
-    help = "Build local passage/embedding indexes for saved sources. No Gemini calls."
+    help = "Build indexes for saved synthetic sources using Gemini embeddings."
 
     def add_arguments(self, parser):
         parser.add_argument("--source-id", type=int)

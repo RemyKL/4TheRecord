@@ -17,13 +17,10 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r TheRecord/requirements.txt
 python TheRecord/manage.py migrate
-python TheRecord/manage.py prepare_embeddings
 ```
 
-`prepare_embeddings` explicitly downloads the pinned public Sentence Transformers
-model to the ignored `.cache/sentence-transformers/` directory. Indexing and questions
-load this cache locally; they do not download a model automatically. CPU inference
-works without a GPU. The first load is slower than subsequent questions.
+Gemini provides both embeddings and answer generation. The application has no
+PyTorch or model download dependency.
 
 Create `.env` **at the repository root**, alongside this README:
 
@@ -38,8 +35,9 @@ Restart a running Django process after editing configuration. Never paste or com
 
 Use an unpaid Gemini API project and **synthetic documents and questions only**.
 Google's unpaid-service terms prohibit submitting sensitive, confidential, or personal
-information. Questions and retrieved text are sent to Gemini; local embedding search
-does not send document text to Hugging Face. No billing enrollment or paid fallback
+information. Every extracted passage is sent to Gemini when indexing a PDF.
+Questions are sent for embedding, and the question and selected passages are sent
+for answer generation. No billing enrollment or paid fallback
 is performed by this project. Actual free-tier availability and quotas are account/model
 dependent: https://ai.google.dev/gemini-api/docs/pricing and https://ai.google.dev/gemini-api/terms.
 
@@ -72,9 +70,14 @@ python TheRecord/manage.py prepare_embeddings
 Use the same Django settings and database as the site's WSGI process. If the
 deployment serves a collected static directory, run `collectstatic --noinput`
 with its configured `STATIC_ROOT` to publish the updated upload script. Resolve
-any model setup error before reloading the site. Ensure the web process can
-load the cached model and reach Gemini. Stop any existing indexing worker
-before switching to inline mode, leave `DOCUMENT_INDEXING_MODE` unset, and
+any API key, quota, or connectivity error before reloading the site.
+`prepare_embeddings` sends a synthetic check to the Gemini embedding endpoint.
+For a clean install, use `pip install --no-cache-dir -r TheRecord/requirements.txt`
+in the web app's virtualenv. On older deployments the ignored
+`.cache/sentence-transformers/` and installed ML packages may still occupy disk
+space. Use a clean virtualenv with the current requirements and remove the old
+environment once the Web tab points to the working replacement. Stop any existing
+indexing worker before switching to inline mode, leave `DOCUMENT_INDEXING_MODE` unset, and
 reload the website from PythonAnywhere's Web tab.
 
 Register at `/accounts/register/` and upload a text-based PDF at `/documents/`.
@@ -82,7 +85,11 @@ The upload response shows **Ready to search** after indexing succeeds, and the
 user can follow its chat link and ask right away. No worker is needed. If an
 upload times out, check Documents before trying again. Care-profile owners can
 use **Index now** in Documents to recover older pending or failed uploads.
-Staff can do the same for unowned demo profiles.
+Staff can do the same for unowned demo profiles. Legacy MiniLM indexes are
+incompatible with Gemini vectors. For existing **synthetic** uploads, use
+**Index now** or run `index_knowledge --source-id ID` with the production
+database. The extracted text is retained, so the PDF is unnecessary. Run
+`index_knowledge` without an ID only if every saved record is synthetic.
 
 ### Optional document indexing worker
 
@@ -117,17 +124,17 @@ existing uploader. The CLI is a trusted developer tool, not an end-user access c
 selection; this implementation uses one static grounding policy.
 
 - Canonical text stays in `KnowledgeSource`; `KnowledgeChunk` stores derived text/embeddings.
-- Indexing uses at most 240 tokenizer tokens per passage, with up to 32 overlapping
-  content tokens. Source text is preserved, including Unicode and negation.
-- The local 384-dimensional question/passage model is pinned to revision
-  `b207367332321f8e44f96e224ef15bc607f4dbf0` of
-  `sentence-transformers/multi-qa-MiniLM-L6-cos-v1`.
+- Indexing uses at most 1,100 characters per passage, with up to 120 characters
+  of overlap. Passages are exact excerpts from the extracted text.
+- `gemini-embedding-2` returns a 768-dimensional vector per passage or question.
+  Requests use groups of up to 32 passages under a 20-second embedding budget.
+  SQLite stores the vectors. The index signature includes the model, dimensions
+  and passage format, so incompatible vectors are never compared.
 - A changed/unindexed/corrupt source blocks answers for that profile until reindexed.
   Rebuilds publish atomically. Equivalent rebuilds do not invalidate answer snapshots.
 - Retrieval ranks only the selected profile's passages, returning up to six. A new,
   changed, moved, or deleted source during generation invalidates the result.
-- Questions are self-contained, limited to 2,000 characters and the embedding model's
-  input limit. No prior conversation is sent to Gemini.
+- Questions are self-contained and limited to 2,000 characters. No prior conversation is sent to Gemini.
 - One provider attempt, 20-second HTTP timeout, no automatic retries, 2,048 output-token
   cap. Overlarge context, truncation, blocked answers and invalid JSON are controlled failures.
 - Structured claims need valid supplied evidence IDs and exact quotes. These checks
@@ -169,11 +176,13 @@ python TheRecord/manage.py evaluate_rag --live --suite regression --report .cach
 Normal tests use deterministic doubles only at external/expensive boundaries; no API
 key, network, or model download is needed. Real PDF upload/extraction is regression-tested.
 
-`evaluate_rag` uses the actual pinned local model in a disposable SQLite subprocess,
-not your care-profile database. Twenty synthetic cases cover facts, absent information,
-profile isolation, conflicts, and document instruction attempts. `--live` additionally
+`evaluate_rag` runs in a disposable SQLite subprocess with synthetic fixtures
+covering facts, absent information, profile isolation, conflicts, and document
+instruction attempts. Every evaluation uses Gemini for embeddings. `--live` additionally
 sends those synthetic questions/passages to Gemini, paced 13 seconds apart; it stops
-on provider/validation failure and never retries automatically. Reports are saved to
+on provider/validation failure and never retries automatically. Start with a
+single `--case` on a free account because each fixture source consumes embedding
+quota. Reports are saved to
 `.cache/us3-retrieval.json` / `.cache/us3-live.json`. `--case CASE_ID` runs one case;
 `--report PATH` changes the report destination. A subset is not full acceptance.
 
@@ -182,7 +191,7 @@ returned claims and quotes. Passing 20 examples is not a general accuracy guaran
 `--suite regression` runs two earlier failures retained after prompt tuning plus a
 combined conflict/partial-answer case. It uses a separate default report filename.
 The replacements in acceptance fixture v2 keep held-out checks separate from tuning.
-See `docs/us3-validation.md` for the observed results and remaining limitations.
+See `docs/us3-validation.md` for historical results from the earlier MiniLM backend.
 
 ## Team integration and runtime limits
 
@@ -190,8 +199,8 @@ See `docs/us3-validation.md` for the observed results and remaining limitations.
   those sources through existing models. New uploads are indexed inline by default.
 - Dhruv supplies end-user profile authorization and selection. No new public endpoint
   bypasses that dependency. The existing uploader still has its original access behavior.
-- Vedant handles deployment and later dynamic prompt selection. Local embeddings run
-  on the **Django host**, so hosting needs disk/memory for the model and dependencies.
+- Vedant handles deployment and later dynamic prompt selection. The Django host
+  needs outbound access to Gemini for indexing, retrieval, and generation.
 - The approved UI direction is the Conversation retro mockup; colors/type remain to refine.
 - This repository still pins Django 5.0, an unsupported release, with development-only
   settings. Python 3.12 is its supported Python ceiling; development checks also ran on

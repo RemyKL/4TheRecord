@@ -1,11 +1,10 @@
 import hashlib
 import re
-from bisect import bisect_right
 
 from django.db import transaction
 
 from knowledge.models import KnowledgeChunk, KnowledgeSource
-from .embedding import validate_vector
+from .embedding import PASSAGE_CHAR_LIMIT, PASSAGE_OVERLAP, validate_vector
 from .errors import RAGError
 
 
@@ -13,45 +12,35 @@ def content_digest(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def split_text(text, tokenizer, limit=240, overlap=32):
-    """Use tokenizer offsets so every emitted passage is an original substring."""
-    if not text.strip():
-        return []
-    budget = limit - tokenizer.num_special_tokens_to_add(pair=False)
-    if budget <= overlap or overlap < 0:
-        raise ValueError("Token budget must exceed overlap")
-    offsets = [tuple(pair) for pair in tokenizer(
-        text, add_special_tokens=False, return_offsets_mapping=True, truncation=False,
-    )["offset_mapping"] if pair[1] > pair[0]]
-    if not offsets:
-        raise RAGError("knowledge_not_ready", "unindexable_source")
-    boundaries = [match.end() for match in re.finditer(r"[.!?](?:\s+|$)|\n+", text)]
-    token_ends = [end for _, end in offsets]
-    chunks, start = [], 0
-    while start < len(offsets):
-        end = min(start + budget, len(offsets))
-        if end < len(offsets):
-            boundary_index = bisect_right(boundaries, offsets[end - 1][1]) - 1
-            if boundary_index >= 0:
-                candidate = bisect_right(token_ends, boundaries[boundary_index])
-                if start + budget // 2 <= candidate <= end:
-                    end = candidate
-        # Context-sensitive tokenization of substrings can differ from full-source tokens.
-        while end > start:
-            # The tokenizer can normalize away combining marks/control characters.
-            # Assign gaps to the preceding token, including trailing source characters.
-            char_start = 0 if start == 0 else offsets[start][0]
-            char_end = offsets[end][0] if end < len(offsets) else len(text)
-            chunk = text[char_start:char_end].strip()
-            if len(tokenizer(chunk, add_special_tokens=True, truncation=False)["input_ids"]) <= limit:
-                break
-            end -= 1
-        if end <= start:
-            raise RAGError("knowledge_not_ready", "unindexable_source")
-        chunks.append(chunk)
-        if end == len(offsets):
+def split_text(text, limit=PASSAGE_CHAR_LIMIT, overlap=PASSAGE_OVERLAP):
+    """Split into bounded exact excerpts, preferring sentence and line breaks."""
+    if not 0 <= overlap < limit // 2:
+        raise ValueError("Overlap must be less than half the passage limit")
+    chunks = []
+    start = 0
+    while start < len(text):
+        end = min(start + limit, len(text))
+        if end < len(text):
+            tail_start = start + limit // 2
+            tail = text[tail_start:end]
+            boundaries = list(re.finditer(r"\n+|[.!?]\s+", tail))
+            if not boundaries:
+                boundaries = list(re.finditer(r"\s+", tail))
+            if boundaries:
+                end = tail_start + boundaries[-1].end()
+
+        chunk = text[start:end].strip()
+        if chunk:
+            chunks.append(chunk)
+        if end == len(text):
             break
-        start = max(start + 1, end - overlap)
+
+        next_start = end - overlap
+        if overlap and not text[next_start - 1].isspace():
+            boundary = re.search(r"\s+", text[next_start:end])
+            if boundary:
+                next_start += boundary.end()
+        start = next_start
     return chunks
 
 
@@ -68,7 +57,7 @@ def validate_index(source, chunks, embedder):
 
 def prepare_index(content, embedder):
     """Compute and validate an index before taking a database write lock."""
-    texts = split_text(content, embedder.tokenizer, limit=min(240, embedder.token_limit))
+    texts = split_text(content)
     vectors = embedder.encode_documents(texts) if texts else []
     if len(vectors) != len(texts):
         raise RAGError("knowledge_not_ready", "invalid_embedding_count")

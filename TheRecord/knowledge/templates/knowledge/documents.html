@@ -52,6 +52,7 @@
     {% if form.care_profile.field.queryset.exists %}
         <form class="document-form" method="post" action="{% url 'upload_document' %}" enctype="multipart/form-data">
             {% csrf_token %}
+            <p>Upload synthetic documents only. Extracted text is sent to Gemini for search indexing.</p>
             {{ form.as_p }}
             {% if form.errors %}<p>Select the PDF again before retrying.</p>{% endif %}
             {% if inline_indexing %}<p>Keep this page open while the PDF is indexed. If the page times out, check Documents before uploading again.</p>{% endif %}

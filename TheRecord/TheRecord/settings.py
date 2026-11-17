@@ -23,7 +23,6 @@ DOCUMENT_INDEXING_MODE = os.environ.get("DOCUMENT_INDEXING_MODE", "inline").stri
 if DOCUMENT_INDEXING_MODE not in {"inline", "queued"}:
     raise ImproperlyConfigured("DOCUMENT_INDEXING_MODE must be inline or queued")
 
-RAG_MODEL_CACHE = BASE_DIR.parent / ".cache" / "sentence-transformers"
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
