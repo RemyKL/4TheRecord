@@ -30,6 +30,9 @@ class KnowledgeSource(models.Model):
     indexed_digest = models.CharField(max_length=64, blank=True)
     index_signature = models.CharField(max_length=255, blank=True)
     indexed_chunk_count = models.PositiveIntegerField(default=0)
+    # A queued job is due at this time. While claimed, it holds the lease deadline.
+    index_due_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    index_attempts = models.PositiveSmallIntegerField(default=0)
 
     def __str__(self):
         return self.title

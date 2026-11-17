@@ -54,4 +54,39 @@
         <button type="button" disabled>Upload</button>
     {% endif %}
 </section>
+{% if document_rows %}
+<section class="document-panel" aria-labelledby="saved-documents-title">
+    <h2 id="saved-documents-title">Saved documents</h2>
+    <table class="document-metadata">
+        <thead>
+            <tr><th scope="col">Document</th><th scope="col">Care profile</th><th scope="col">Search status</th></tr>
+        </thead>
+        <tbody>
+            {% for row in document_rows %}
+                <tr>
+                    <th scope="row">{{ row.source.title }}</th>
+                    <td><a href="{% url 'profile_chat' row.source.care_profile_id %}">{{ row.source.care_profile.display_name }}</a></td>
+                    <td>
+                        {{ row.status }}
+                        {% if row.can_retry %}
+                            <form method="post" action="{% url 'retry_document_index' row.source.pk %}">
+                                {% csrf_token %}
+                                <button type="submit">Retry indexing</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <p><a href="?page={{ document_page.number }}">Refresh document status</a></p>
+    {% if document_page.has_other_pages %}
+        <nav aria-label="Saved document pages">
+            {% if document_page.has_previous %}<a href="?page={{ document_page.previous_page_number }}">Previous</a>{% endif %}
+            <span>Page {{ document_page.number }} of {{ document_page.paginator.num_pages }}</span>
+            {% if document_page.has_next %}<a href="?page={{ document_page.next_page_number }}">Next</a>{% endif %}
+        </nav>
+    {% endif %}
+</section>
+{% endif %}
 {% endblock %}

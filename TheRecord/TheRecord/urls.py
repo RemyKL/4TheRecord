@@ -24,6 +24,7 @@ from knowledge.chat_views import profile_chat
 urlpatterns = [
     path("", views.home, name="home"),
     path("documents/", views.documents, name="documents"),
+    path("documents/<int:source_id>/retry-index/", views.retry_document_index, name="retry_document_index"),
     path("upload/", views.upload_document, name="upload_document"),
     path("care-profiles/<int:profile_id>/chat/", profile_chat, name="profile_chat"),
     path("accounts/", include("accounts.urls")),

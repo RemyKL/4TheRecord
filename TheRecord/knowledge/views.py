@@ -4,12 +4,16 @@ from pathlib import Path
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.db import DatabaseError, transaction
-from django.shortcuts import redirect, render
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from .access import can_access_chat, owned_profile
+from .document_indexing import FAILED, UNQUEUED, index_status
 from .forms import DocumentUploadForm
 from .models import CareProfile, KnowledgeSource
 
@@ -80,8 +84,22 @@ def documents(request):
             .filter(pk=source_id, care_profile__in=form.fields["care_profile"].queryset)
             .first()
         )
+    documents = KnowledgeSource.objects.filter(
+        care_profile__in=form.fields["care_profile"].queryset,
+    ).select_related("care_profile").prefetch_related("chunks").order_by("-pk")
+    document_page = Paginator(documents, 25).get_page(request.GET.get("page"))
+    rows = []
+    for document in document_page:
+        status = index_status(document)
+        rows.append({
+            "source": document,
+            "status": status,
+            "can_retry": status in (FAILED, UNQUEUED) and manages_index(request.user, document),
+        })
     return render(request, "knowledge/documents.html", {
         "form": form,
+        "document_rows": rows,
+        "document_page": document_page,
         "source": source,
         "preview_lines": document_preview_lines(source.content) if source else (),
         "can_chat": True,
@@ -102,6 +120,7 @@ def upload_document(request):
                     title=Path(document.name).stem,
                     content=form.extracted_text,
                     source_reference=document.name,
+                    index_due_at=timezone.now(),
                 )
         except DatabaseError:
             logger.exception("Unable to save the uploaded knowledge source")
@@ -117,3 +136,22 @@ def upload_document(request):
     return render(request, "knowledge/documents.html", {"form": form,
                   "can_chat": True,
                   "profile": nav_profile(request.user)}, status=400)
+
+
+def manages_index(user, source):
+    owner_id = source.care_profile.owner_id
+    return user.is_active and (owner_id == user.pk or (owner_id is None and user.is_staff))
+
+
+@login_required
+@require_POST
+def retry_document_index(request, source_id):
+    source = get_object_or_404(KnowledgeSource.objects.select_related("care_profile"), pk=source_id)
+    if not manages_index(request.user, source):
+        raise Http404
+    if index_status(source) in (FAILED, UNQUEUED):
+        KnowledgeSource.objects.filter(
+            pk=source.pk, care_profile__owner_id=source.care_profile.owner_id,
+            index_due_at__isnull=True, index_attempts=source.index_attempts,
+        ).update(index_due_at=timezone.now(), index_attempts=0)
+    return redirect("documents")

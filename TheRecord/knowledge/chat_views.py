@@ -11,6 +11,7 @@ from django.views.decorators.cache import never_cache
 from log.models import QueryLog
 
 from .access import accessible_profiles, is_signed_in
+from .document_indexing import FAILED, PROCESSING, UNQUEUED, index_status
 from .forms import QuestionForm
 from .rag.service import answer_question
 
@@ -84,7 +85,17 @@ def profile_chat(request, profile_id):
             code = STATUS_CODES[result.status]
             message = result.answer
             if result.status == "knowledge_not_ready":
-                message = "The documents aren't ready to search. Ask an administrator to prepare them."
+                lines = []
+                for source in profile.sources.prefetch_related("chunks"):
+                    status = index_status(source)
+                    if status == PROCESSING:
+                        lines.append(f"{source.title} is still processing.")
+                    elif status == FAILED:
+                        lines.append(f"Indexing failed for {source.title}.")
+                    elif status == UNQUEUED:
+                        lines.append(f"{source.title} needs indexing.")
+                message = "\n".join(lines) or "The documents changed during search. Try asking again."
+                context["show_document_status"] = True
             elif result.status == "invalid_input":
                 message = "Your question is too long to process. Try a shorter, self-contained question."
             if result.status == "invalid_input":

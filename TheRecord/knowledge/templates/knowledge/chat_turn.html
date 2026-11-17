@@ -9,6 +9,7 @@
             {% endfor %}
             {% if result.partial %}<p class="answer-notice">Some parts of your question could not be answered from the saved records.</p>{% endif %}
         {% else %}<p>{{ answer|linebreaksbr }}</p>{% endif %}
+        {% if show_document_status %}<p><a href="{% url 'documents' %}">Check document status</a></p>{% endif %}
     </div>
     {% if result.citations %}{% include 'knowledge/citation_sources.html' %}{% endif %}
 </article>

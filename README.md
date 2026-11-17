@@ -67,9 +67,38 @@ python TheRecord/manage.py createsuperuser
 python TheRecord/manage.py runserver
 ```
 
-Visit `/admin/` to create the profile and `/documents/` to upload a text-based PDF. Then run
-`index_knowledge` (or `index_knowledge --source-id ID`) before asking questions.
-An upload is saved immediately; it does not become searchable until indexing succeeds.
+Visit `/admin/` to create the profile and `/documents/` to upload a text-based PDF.
+With the indexing worker running, uploads become searchable automatically. Refresh
+Documents to see each file's status. The care-profile owner can retry failed jobs
+there. Staff can retry jobs for unowned demo profiles.
+
+### Run the document indexing worker
+
+From the deployed repo root, prepare the local embedding model and migrate the
+database before starting the worker:
+
+```sh
+python TheRecord/manage.py prepare_embeddings
+python TheRecord/manage.py migrate
+python TheRecord/manage.py process_document_indexes --backfill
+```
+
+Run the last command as a supervised, long-lived process alongside Django. Both
+processes must use the same settings, persistent database, and embedding model
+revision. With the repo's SQLite settings, run one worker on the same host as
+Django and point both processes at the same persistent database file (the
+`RAG_EVALUATION_DB` setting, if supplied). A worker on a separate container
+filesystem will never see the web process's uploads.
+
+`--backfill` queues existing missing, corrupt, or stale indexes at startup.
+Jobs that already exhausted their retries can be retried from Documents. Start
+with `--backfill` again after changing the embedding model or chunk format. Stop
+the old worker before rolling out a different index format. Check startup logs
+for model-loading failures and retry exhaustion. If the process exits during a
+job, the supervisor restarts it and the claim expires after 15 minutes.
+`--once` exits when all
+currently due jobs have been handled, though delayed retries may remain.
+`index_knowledge --source-id ID` is still available for manual repairs.
 
 The CLI emits JSON with status, answer, claims, and citation snapshots. Every claim
 references application-numbered citations. Each citation contains its source title,
@@ -155,7 +184,7 @@ See `docs/us3-validation.md` for the observed results and remaining limitations.
 ## Team integration and runtime limits
 
 - Andy retains ingestion/canonical preprocessing ownership. Retrieval indexing reads
-  those sources through existing models; automatic indexing after upload is deferred.
+  those sources through existing models. The document indexing worker processes uploads.
 - Dhruv supplies end-user profile authorization and selection. No new public endpoint
   bypasses that dependency. The existing uploader still has its original access behavior.
 - Vedant handles deployment and later dynamic prompt selection. Local embeddings run
@@ -174,8 +203,8 @@ createsuperuser` from `TheRecord/` if needed). This is temporary staff-only acce
 for synthetic-data testing, pending US13 care-profile permissions. The latest
 upload preview also links to its profile's conversation for staff.
 
-Use the existing seed/index commands before asking about documents. Uploads still
-need indexing manually. The page uses the US3 local retrieval/Gemini service and
+Use the existing seed/index commands for demo records or start the document indexing
+worker with `--backfill`. Uploads are queued automatically. The page uses the US3 local retrieval/Gemini service and
 its configured model; do not enter real patient information. Each question is
 independent. Enhanced conversation history lives only in the page, and a GET
 refresh clears it. With JavaScript disabled, the normal form shows the latest

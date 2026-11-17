@@ -66,7 +66,7 @@ def validate_index(source, chunks, embedder):
         validate_vector(chunk.embedding, embedder.dimension)
 
 
-def index_source(source_id, embedder):
+def index_source(source_id, embedder, *, lease_deadline=None):
     source = KnowledgeSource.objects.get(pk=source_id)
     digest = content_digest(source.content)
     existing = list(source.chunks.all())
@@ -84,7 +84,10 @@ def index_source(source_id, embedder):
         validate_vector(vector, embedder.dimension)
     with transaction.atomic():
         # Conditional UPDATE both verifies the source and acquires a write lock before deletion.
-        changed = KnowledgeSource.objects.filter(pk=source_id, content=source.content).update(
+        current = KnowledgeSource.objects.filter(pk=source_id, content=source.content)
+        if lease_deadline is not None:
+            current = current.filter(index_due_at=lease_deadline)
+        changed = current.update(
             indexed_digest=digest, index_signature=embedder.signature, indexed_chunk_count=len(texts),
         )
         if not changed:
