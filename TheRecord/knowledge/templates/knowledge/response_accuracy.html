@@ -1,0 +1,50 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; Response Accuracy</div>
+{% endblock %}
+
+{% block content %}
+<p>Run one live Gemini check against synthetic records. The result may take up to 25 seconds.</p>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <div class="submit-row"><input type="submit" value="Run live test" class="default"></div>
+</form>
+
+{% if error %}<p class="errornote" role="alert">{{ error }}{% if result.answer.reason_code %} ({{ result.answer.reason_code }}){% endif %}</p>{% endif %}
+
+{% if result %}
+<section aria-labelledby="result-heading">
+  <h2 id="result-heading">Test result</h2>
+  <ul>
+    <li>{% if result.retrieval_support %}Retrieval passed{% else %}Retrieval failed{% endif %}</li>
+    <li>{% if result.profile_isolation %}Profile isolation passed{% else %}Profile isolation failed{% endif %}</li>
+    <li>{% if error %}Answer check unavailable{% elif result.answer_check %}Answer passed{% else %}Answer failed{% if result.answer.reason_code %} ({{ result.answer.reason_code }}){% endif %}{% endif %}</li>
+  </ul>
+
+  <h3>Expected answer</h3>
+  <p>{{ expected.status }}{% if expected.partial %} (partial){% endif %}</p>
+  {% for group in expected.required %}<p>{{ group|join:" or " }}</p>{% endfor %}
+  {% for evidence in result.expected_evidence %}<blockquote>{{ evidence.quote }}</blockquote>{% endfor %}
+
+  <h3>Generated answer</h3>
+  <p>{{ result.answer_text|linebreaksbr }}</p>
+  {% for citation in result.answer.citations %}
+    <p><strong>{{ citation.title }}</strong></p>
+    {% for excerpt in citation.excerpts %}<blockquote>{{ excerpt.quote }}</blockquote>{% endfor %}
+  {% endfor %}
+
+  <details>
+    <summary>Retrieved passages</summary>
+    <ol>
+    {% for passage in result.retrieved_passages %}
+      <li><strong>{{ passage.title }}</strong><p>{{ passage.text }}</p></li>
+    {% empty %}
+      <li>No passages retrieved.</li>
+    {% endfor %}
+    </ol>
+  </details>
+</section>
+{% endif %}
+{% endblock %}

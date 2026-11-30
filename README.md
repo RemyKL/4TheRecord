@@ -192,6 +192,8 @@ returned claims and quotes. Passing 20 examples is not a general accuracy guaran
 combined conflict/partial-answer case. It uses a separate default report filename.
 The replacements in acceptance fixture v2 keep held-out checks separate from tuning.
 See `docs/us3-validation.md` for historical results from the earlier MiniLM backend.
+See [Story #9 validation](docs/us9-validation.md) for the Gemini accuracy checks,
+how to inspect a failed case, and the class demo questions.
 
 ## Team integration and runtime limits
 

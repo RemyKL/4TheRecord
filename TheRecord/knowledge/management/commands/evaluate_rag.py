@@ -16,6 +16,19 @@ from knowledge.rag.embedding import get_embedder, INDEX_SIGNATURE, MODEL_ID
 from knowledge.rag.errors import RAGError
 
 
+def run_isolated(report_path, *, suite, case_ids, live, delay=13, timeout=None, capture_output=False):
+    # The worker uses a fresh database and receives only synthetic fixtures.
+    with tempfile.TemporaryDirectory(prefix="4therecord-eval-") as directory:
+        env = {**os.environ, "RAG_EVALUATION_DB": str(Path(directory) / "evaluation.sqlite3")}
+        command = [sys.executable, str(settings.BASE_DIR / "manage.py"), "evaluate_rag",
+                   "--isolated-worker", "--suite", suite, "--delay", str(delay), "--report", str(report_path)]
+        if live:
+            command.append("--live")
+        for case_id in case_ids:
+            command.extend(["--case", case_id])
+        return subprocess.run(command, env=env, check=False, timeout=timeout, capture_output=capture_output)
+
+
 class Command(BaseCommand):
     help = "Evaluate Gemini retrieval with synthetic data in disposable SQLite. --live also checks generated answers."
 
@@ -36,19 +49,12 @@ class Command(BaseCommand):
         report_name = report_prefix + ("-live.json" if options["live"] else "-retrieval.json")
         report_path = Path(options["report"] or settings.BASE_DIR.parent / ".cache" / report_name).resolve()
         if not options["isolated_worker"]:
-            # Separate process/database avoids touching existing records or holding
-            # a transaction open while a provider request is in flight.
-            with tempfile.TemporaryDirectory(prefix="4therecord-eval-") as directory:
-                env = {**os.environ, "RAG_EVALUATION_DB": str(Path(directory) / "evaluation.sqlite3")}
-                command = [sys.executable, str(settings.BASE_DIR / "manage.py"), "evaluate_rag",
-                           "--isolated-worker", "--suite", options["suite"], "--delay", str(options["delay"]), "--report", str(report_path)]
-                if options["live"]:
-                    command.append("--live")
-                for case_id in options["case_ids"]:
-                    command.extend(["--case", case_id])
-                result = subprocess.run(command, env=env, check=False)
-                if result.returncode:
-                    raise CommandError("Evaluation did not pass; inspect the report (no automatic retry).")
+            result = run_isolated(
+                report_path, suite=options["suite"], case_ids=options["case_ids"],
+                live=options["live"], delay=options["delay"],
+            )
+            if result.returncode:
+                raise CommandError("Evaluation did not pass; inspect the report (no automatic retry).")
             return
         database_path = os.environ.get("RAG_EVALUATION_DB", "")
         if (not database_path or Path(database_path).name != "evaluation.sqlite3"

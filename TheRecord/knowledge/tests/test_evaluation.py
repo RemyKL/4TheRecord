@@ -1,4 +1,4 @@
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
 
 from knowledge.rag.contracts import AnswerClaim, AnswerResult
 
@@ -35,9 +35,9 @@ class EvaluationScoringTests(SimpleTestCase):
 
     def test_failing_selected_case_exits_nonzero_without_full_suite_requirement(self):
         from knowledge.evaluation.runner import selected_cases_passed
-        self.assertFalse(selected_cases_passed({"results": [{"retrieval_support": True,
+        self.assertFalse(selected_cases_passed({"selected_case_ids": ["example"], "results": [{"id": "example", "retrieval_support": True,
             "profile_isolation": True, "answer_check": False}]}, live=True))
-        self.assertTrue(selected_cases_passed({"results": [{"retrieval_support": True,
+        self.assertTrue(selected_cases_passed({"selected_case_ids": ["example"], "results": [{"id": "example", "retrieval_support": True,
             "profile_isolation": True, "answer_check": True}]}, live=True))
 
     def test_conflict_claims_must_reference_their_own_supporting_source(self):
@@ -72,3 +72,27 @@ class EvaluationScoringTests(SimpleTestCase):
         self.assertTrue(score_answer(case, AnswerResult("answered", claims=claims, citations=(citation,)), {"transport": 73}))
         incomplete = CitationSnapshot(1, 73, "digest", "Transport", "transport.txt", excerpts[:1])
         self.assertFalse(score_answer(case, AnswerResult("answered", claims=claims, citations=(incomplete,)), {"transport": 73}))
+
+    def test_gate_rejects_missing_requested_cases(self):
+        from knowledge.evaluation.runner import selected_cases_passed
+        report = {"selected_case_ids": ["first", "second"], "results": [
+            {"id": "first", "retrieval_support": True, "profile_isolation": True},
+        ]}
+        self.assertFalse(selected_cases_passed(report, live=False))
+
+
+class EvaluationReportTests(TestCase):
+    def test_report_shows_retrieved_passages_and_expected_evidence(self):
+        from knowledge.evaluation.runner import run_cases, selected_cases_passed
+        from knowledge.tests.helpers import FakeEmbedder
+
+        report = run_cases(FakeEmbedder(), suite="regression", case_ids=("appointment-location",),
+                           delay=0, emit=lambda message: None)
+
+        self.assertTrue(selected_cases_passed(report, live=False))
+        self.assertEqual(report["selected_case_ids"], ["appointment-location"])
+        result, = report["results"]
+        expected, = result["expected_evidence"]
+        passage = result["retrieved_passages"][0]
+        self.assertEqual(passage["source_id"], expected["source_id"])
+        self.assertIn(expected["quote"], passage["text"])

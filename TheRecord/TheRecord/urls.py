@@ -19,6 +19,7 @@ from django.contrib import admin
 from django.urls import include, path
 
 from knowledge import views
+from knowledge.accuracy_admin import response_accuracy
 from knowledge.chat_views import profile_chat
 
 urlpatterns = [
@@ -28,6 +29,7 @@ urlpatterns = [
     path("upload/", views.upload_document, name="upload_document"),
     path("care-profiles/<int:profile_id>/chat/", profile_chat, name="profile_chat"),
     path("accounts/", include("accounts.urls")),
+    path("admin/response-accuracy/", admin.site.admin_view(response_accuracy), name="admin_response_accuracy"),
     path("admin/", admin.site.urls),
     path("logs/", include('log.urls')),
 ]

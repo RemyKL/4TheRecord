@@ -44,6 +44,8 @@ def score_answer(case, result, source_ids=None):
 
 
 def selected_cases_passed(report, *, live):
+    if {item["id"] for item in report["results"]} != set(report["selected_case_ids"]):
+        return False
     return bool(report["results"]) and all(
         item["retrieval_support"] and item["profile_isolation"]
         and (not live or item["answer_check"]) for item in report["results"]
@@ -83,6 +85,10 @@ def run_cases(embedder, *, live=False, case_ids=(), delay=13, emit=print, suite=
             "retrieval_support": support, "profile_isolation": isolated,
             "retrieval_seconds": round(retrieval_seconds, 4),
             "retrieved_source_ids": [p.source_id for p in evidence.passages],
+            "retrieved_passages": [asdict(passage) for passage in evidence.passages],
+            "expected_evidence": [
+                {**gold, "source_id": sources[gold["key"]]} for gold in case["gold"]
+            ],
         }
         if live:
             start = time.perf_counter()
@@ -113,4 +119,5 @@ def run_cases(embedder, *, live=False, case_ids=(), delay=13, emit=print, suite=
         live_passed = (retrieval_passed and correct >= minimum_correct and allowed_abstentions
                        and all(entry["answer_check"] for entry in results if entry["kind"] != "answerable"))
     return {"fixture_version": fixture["version"], "suite": suite, "complete": complete,
+            "selected_case_ids": [case["id"] for case in selected],
             "retrieval_passed": retrieval_passed, "live_passed": live_passed, "results": results}

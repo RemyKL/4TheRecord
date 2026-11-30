@@ -3,6 +3,9 @@ from django.contrib import admin
 from .models import CareProfile, KnowledgeSource
 
 
+admin.site.index_template = "knowledge/admin_index.html"
+
+
 @admin.register(CareProfile)
 class CareProfileAdmin(admin.ModelAdmin):
     list_display = ("display_name", "owner")

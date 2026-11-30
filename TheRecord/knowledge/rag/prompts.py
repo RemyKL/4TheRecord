@@ -75,7 +75,11 @@ Claims must each be <=240 characters. Do not claim a complete answer or exhausti
 list when evidence is incomplete.
 If records disagree on the requested fact, use conflicting_evidence, include claims
 and evidence for BOTH sides, and do not choose a winner without explicit supersession.
-If another requested part is missing, keep status=conflicting_evidence and set partial=true.
+Put each conflicting value in its own claim with its own supporting quote, so the
+claims array contains at least TWO entries. For example, if two records give
+different pickup times, return one claim for each time citing its own record.
+If another requested part is missing, keep both claims, use
+status=conflicting_evidence, and set partial=true without adding a missing-fact claim.
 Answer only in the provided JSON schema. Do not add titles, links, prose, or HTML fields.
 """
 
