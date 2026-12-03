@@ -1,11 +1,13 @@
 import json
 import os
-import resource
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
+
+if sys.platform != "win32":
+    import resource
 
 from django.conf import settings
 from django.core.management import call_command
@@ -72,11 +74,15 @@ class Command(BaseCommand):
                                delay=options["delay"], emit=self.stdout.write, suite=options["suite"])
         except (RAGError, ValueError) as exc:
             raise CommandError(exc.reason if isinstance(exc, RAGError) else str(exc)) from None
-        memory = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        # Windows has no resource module; report an unavailable metric as null.
+        peak_memory_mib = None
+        if sys.platform != "win32":
+            memory = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            peak_memory_mib = round(memory / (1024 ** 2 if sys.platform == "darwin" else 1024), 1)
         report.update(embedding_model=MODEL_ID, index_signature=INDEX_SIGNATURE,
                       gemini_model=settings.GEMINI_MODEL if options["live"] else None,
                       embedding_probe_seconds=round(probe_seconds, 3),
-                      peak_memory_mib=round(memory / (1024 ** 2 if sys.platform == "darwin" else 1024), 1))
+                      peak_memory_mib=peak_memory_mib)
         report_path.parent.mkdir(parents=True, exist_ok=True)
         report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False))
         self.stdout.write(f"Report: {report_path}")
