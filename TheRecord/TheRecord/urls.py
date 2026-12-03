@@ -21,12 +21,14 @@ from django.urls import include, path
 from knowledge import views
 from knowledge.accuracy_admin import response_accuracy
 from knowledge.chat_views import profile_chat
+from knowledge.mock_portal import patient_records
 
 urlpatterns = [
     path("", views.home, name="home"),
     path("documents/", views.documents, name="documents"),
     path("documents/<int:source_id>/retry-index/", views.retry_document_index, name="retry_document_index"),
     path("upload/", views.upload_document, name="upload_document"),
+    path("mock-portal/patients/<str:patient_id>/records/", patient_records, name="mock_portal_records"),
     path("care-profiles/<int:profile_id>/chat/", profile_chat, name="profile_chat"),
     path("accounts/", include("accounts.urls")),
     path("admin/response-accuracy/", admin.site.admin_view(response_accuracy), name="admin_response_accuracy"),
