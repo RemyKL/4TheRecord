@@ -17,8 +17,8 @@ async function register(browser, username, name) {
   await page.getByLabel(/^Password:?$/).fill(password);
   await page.getByLabel('Password confirmation').fill(password);
   await page.getByRole('button', {name: 'Create account'}).click();
-  await page.waitForURL(`${base}/`);
-  assert.equal(await page.locator('.home-profile').textContent(), name, `${username} sees own profile`);
+  await page.waitForURL('**/care-profiles/*/chat/');
+  assert.equal(await page.locator('.profile-name').textContent(), name, `${username} sees own profile`);
   return page;
 }
 
@@ -27,7 +27,7 @@ async function register(browser, username, name) {
   try {
     const owner = await register(browser, 'rosa-owner', 'Rosa Synthetic');
     const carer = await register(browser, 'carl-carer', 'Carl Synthetic');
-    const ownerChat = await owner.getByRole('link', {name: /Ask a question/}).getAttribute('href');
+    const ownerChat = new URL(owner.url()).pathname;
 
     // Before a grant, the caregiver is refused.
     let response = await carer.goto(base + ownerChat);

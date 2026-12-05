@@ -4,7 +4,7 @@
     <p class="generated-at">Answer generated <time datetime="{{ result.generated_at }}">{{ answer_generated_at|date:"M j, Y, H:i T" }}</time></p>
     {% for citation in result.citations %}
         <details class="source-card">
-            <summary id="citation-{{ turn_id }}-{{ citation.number }}"><span class="source-number">[{{ citation.number }}]</span><span>{{ citation.title }}</span><span class="about-toggle" aria-hidden="true"></span></summary>
+            <summary id="citation-{{ turn_id }}-{{ citation.number }}"><span class="source-number">[{{ citation.number }}]</span><span>{{ citation.title }}</span></summary>
             <div class="source-body">
                 {% if citation.source_reference %}<p class="source-reference">Reference: {{ citation.source_reference }}</p>{% endif %}
                 {% for excerpt in citation.excerpts %}

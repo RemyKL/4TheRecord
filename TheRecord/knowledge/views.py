@@ -12,7 +12,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
-from .access import can_access_chat, owned_profile
+from .access import can_access_chat, is_signed_in, owned_profile, shared_profiles
 from .document_indexing import FAILED, READY, UNQUEUED, index_status
 from .forms import DocumentUploadForm
 from .models import CareProfile, KnowledgeSource
@@ -67,10 +67,17 @@ def nav_profile(user):
 @never_cache
 @require_GET
 def home(request):
-    owned = owned_profile(request.user)
+    if not is_signed_in(request.user):
+        return redirect("login")
     profile = nav_profile(request.user)
-    return render(request, "knowledge/home.html", {"profile": profile, "active_page": "home",
-                  "owns_profile": owned is not None, "can_chat": profile is not None or can_access_chat(request.user)})
+    if profile:
+        return redirect("profile_chat", profile_id=profile.pk)
+    shared = list(shared_profiles(request.user)[:2])
+    if len(shared) == 1:
+        return redirect("profile_chat", profile_id=shared[0].pk)
+    if shared:
+        return redirect("caregivers")
+    return render(request, "knowledge/home.html", {"can_chat": can_access_chat(request.user)})
 
 
 @never_cache

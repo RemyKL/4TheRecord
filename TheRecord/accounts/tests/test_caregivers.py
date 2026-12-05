@@ -203,11 +203,11 @@ class StaffBypassTests(TestCase):
 
     def test_staff_home_ignores_user_named_demo_profile(self):
         with self.settings(DEMO_CARE_PROFILE_ID=""):
-            response = self.staff.get("/")
+            response = self.staff.get("/", follow=True)
         self.assertContains(response, f"/care-profiles/{self.demo.pk}/chat/")
         self.assertNotContains(response, "Rosa")
         with self.settings(DEMO_CARE_PROFILE_ID=str(self.owned.pk)):
-            self.assertContains(self.staff.get("/"), "No demo profile is available")
+            self.assertContains(self.staff.get("/", follow=True), "No demo profile is available")
 
     def test_staff_cannot_upload_to_or_preview_owned_profile(self):
         source = KnowledgeSource.objects.create(care_profile=self.owned, title="Private", content="Private note")

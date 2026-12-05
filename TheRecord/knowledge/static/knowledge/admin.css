@@ -1,0 +1,35 @@
+html body {
+  --primary: #353535;
+  --secondary: #171717;
+  --accent: #fff;
+  --header-color: #fff;
+  --header-branding-color: #fff;
+  --breadcrumbs-bg: #353535;
+  --breadcrumbs-fg: #eee;
+  --link-fg: #353535;
+  --link-hover-color: #171717;
+  --button-bg: #353535;
+  --button-hover-bg: #505050;
+  --default-button-bg: #171717;
+  --default-button-hover-bg: #383838;
+  font-family: system-ui, sans-serif;
+}
+
+html[data-theme="dark"] body {
+  --link-fg: #e0e0e0;
+  --link-hover-color: #fff;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="auto"] body {
+    --link-fg: #e0e0e0;
+    --link-hover-color: #fff;
+  }
+}
+
+#content h1 {
+  font-weight: 650;
+  letter-spacing: -.045em;
+}
+
+.submit-row input, #content select { border-radius: 8px; }

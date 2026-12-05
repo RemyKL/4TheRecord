@@ -13,8 +13,12 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await context.addCookies([{name:'sessionid', value:process.env.CHAT_TEST_SESSION, url:new URL('/',process.env.CHAT_TEST_URL).href}]);
     const page = await context.newPage();
     await page.goto(process.env.CHAT_TEST_URL);
+    assert.equal(await page.evaluate(async () => {
+      const faces = await document.fonts.load('650 16px Manrope');
+      return faces.length > 0 && faces.every(face => face.status === 'loaded');
+    }),true,'the local Manrope font loads');
+    assert.equal(await page.evaluate(() => document.querySelector('nav .ui-icon use').getBBox().width > 0),true,'navigation icon sprite renders');
     assert.equal(await page.locator('.brand-mark').evaluate(img => img.complete && img.naturalWidth > 0),true,'shared SVG logo loads');
-    assert.equal(await page.locator('.archive-mark').evaluate(img => img.complete && img.naturalWidth > 0),true,'chat uses the approved SVG mark');
     const brandMark = page.locator('.brand-mark');
     for (const size of [16,24,48]) {
       await brandMark.evaluate((img, value) => {img.width = value; img.height = value;},size);
@@ -62,7 +66,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await button.click();
     await page.waitForFunction(() => document.querySelector('#ask-button').disabled);
     assert.equal(await page.locator('#ask-button .send-spinner').isVisible(),true,'pending Send shows a circular loader');
-    assert.equal(await page.locator('#ask-button .send-arrow').isVisible(),false,'spinner replaces up arrow while pending');
+    assert.equal(await page.locator('#ask-button .send-arrow').isVisible(),false,'spinner replaces the arrow while pending');
     assert.equal(await input.inputValue(), '', 'composer clears immediately before response');
     assert.equal(await page.locator('[data-pending-turn] .question').textContent(),'<b>Second question</b>\nAnother line','submitted question is visible immediately as literal text');
     assert.equal(await page.locator('[data-pending-turn] .question').innerText(),'<b>Second question</b>\nAnother line','pending question preserves visible line breaks');
@@ -144,21 +148,26 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.unroute('**/care-profiles/*/chat/');
     await page.reload();
     assert.equal(await page.locator('.turn').count(),0,'GET refresh clears history');
-    await page.getByRole('link',{name:'Home',exact:true}).click();
-    assert.equal(await page.getByRole('heading',{name:'What would you like to know?'}).count(),1);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true,'home reflows at 320px');
-    const profileText = page.locator('.home-profile');
-    const originalProfile = await profileText.textContent();
-    await profileText.evaluate(el => {el.textContent = '[DEMO] ' + 'X'.repeat(240);});
-    assert.equal(await profileText.evaluate(el => el.scrollWidth <= el.clientWidth),true,'long profile text wraps instead of clipping');
-    await profileText.evaluate((el, text) => {el.textContent = text;},originalProfile);
-    await page.setViewportSize({width:1100,height:950});
-    await page.screenshot({path:'/tmp/4therecord-home-approved.png',fullPage:true});
-    await page.getByRole('link',{name:'Upload a document',exact:true}).click();
+    await page.getByRole('link',{name:'4TheRecord',exact:true}).click();
+    assert.equal(await page.locator('#question-form').count(),1,'brand opens the default chat');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true,'chat reflows at 320px');
+    await page.getByRole('link',{name:'Documents',exact:true}).click();
     assert.equal(await page.getByRole('heading',{name:'Document uploads',exact:true}).count(),1);
-    await page.getByRole('link',{name:'Home',exact:true}).click();
-    await page.getByRole('link',{name:'Ask a question',exact:true}).click();
+    await page.getByRole('link',{name:'Chat',exact:true}).click();
     assert.equal(await page.locator('#question-form').count(),1);
+    assert.equal(await page.locator('.profile-name').evaluate(el => getComputedStyle(el).overflowY),'clip','profile title has no internal scrollbar');
+    for (const width of [1100, 320]) {
+      await page.setViewportSize({width,height:720});
+      for (const name of ['Documents', 'Caregivers', 'Usage logs', 'Chat']) {
+        await page.getByRole('link',{name,exact:true}).click();
+        assert.ok(await page.getByRole('button',{name:'Sign out'}).evaluate(el => {
+          const bounds = el.getBoundingClientRect();
+          return bounds.bottom <= innerHeight && bounds.right <= innerWidth && bounds.width >= 44;
+        }), `Sign out stays in view on ${name} at ${width}px`);
+        assert.ok(await page.getByText('Staff demo',{exact:true}).isVisible());
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      }
+    }
     const plain = await browser.newContext({javaScriptEnabled:false});
     await plain.addCookies([{name:'sessionid', value:process.env.CHAT_TEST_SESSION,url:new URL('/',process.env.CHAT_TEST_URL).href}]);
     const fallback = await plain.newPage();

@@ -1,14 +1,13 @@
 {% extends 'knowledge/base.html' %}
 {% block title %}Manage caregivers — 4TheRecord{% endblock %}
 {% block content %}
-<h1>Manage caregivers</h1>
+<header class="page-heading"><h1>Manage caregivers</h1><p>See who can use your records and which records are shared with you.</p></header>
 {% for message in messages %}<p role="status" class="notice">{{ message }}</p>{% endfor %}
 
 {% if owned %}
-<p class="subtle">Caregivers you add can ask questions about <strong>{{ owned.display_name }}</strong>, upload documents to it and view those uploads. You can remove access at any time. It stops right away.</p>
-
 <section aria-labelledby="add-heading" class="caregiver-section">
     <h2 id="add-heading">Add a caregiver</h2>
+    <p class="subtle">Caregivers can ask about <strong>{{ owned.display_name }}</strong>, add documents, and view their uploads. You can remove access at any time.</p>
     <form method="post" action="{% url 'caregivers' %}" class="account-form">
         {% csrf_token %}
         {{ form.as_p }}
@@ -36,7 +35,7 @@
     {% endif %}
 </section>
 {% else %}
-<p>Only the owner of a care profile can manage its caregivers. Your account doesn't own a care profile.</p>
+<p class="notice">Only the owner of a care profile can manage its caregivers. Your account doesn't own a care profile.</p>
 {% endif %}
 
 <section aria-labelledby="shared-heading" class="caregiver-section">
