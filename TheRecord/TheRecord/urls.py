@@ -29,6 +29,7 @@ urlpatterns = [
     path("documents/<int:source_id>/retry-index/", views.retry_document_index, name="retry_document_index"),
     path("upload/", views.upload_document, name="upload_document"),
     path("mock-portal/patients/<str:patient_id>/records/", patient_records, name="mock_portal_records"),
+    path("care-profiles/select/", views.select_profile, name="select_profile"),
     path("care-profiles/<int:profile_id>/chat/", profile_chat, name="profile_chat"),
     path("accounts/", include("accounts.urls")),
     path("admin/response-accuracy/", admin.site.admin_view(response_accuracy), name="admin_response_accuracy"),

@@ -4,7 +4,29 @@
     <div class="home-copy">
         <p class="section-kicker">A little clarity, on record.</p>
         <h1>What would you<br>like to know?</h1>
-        {% if profile %}
+        {% if care_selection %}
+            <h2 class="home-profile">Shared with you</h2>
+            {% if shared %}
+            <p class="subtle">Choose a patient to work with. Chat and documents show only the patient you choose.</p>
+            <ul class="caregiver-list patient-list">
+                {% for item in shared %}
+                <li><div><span class="caregiver-name">{{ item.display_name }}</span>
+                    {% if item.pk == care_selection.profile.pk %}<span class="subtle">Selected patient</span>{% endif %}</div>
+                    <div class="patient-actions">
+                        <a href="{% url 'profile_chat' item.pk %}">Ask a question<span class="visually-hidden"> about {{ item.display_name }}</span></a>
+                        <form method="post" action="{% url 'select_profile' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="profile" value="{{ item.pk }}">
+                            <input type="hidden" name="next" value="{% url 'documents' %}">
+                            <button type="submit" class="secondary-button">Documents<span class="visually-hidden"> for {{ item.display_name }}</span></button>
+                        </form>
+                    </div></li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p>No one has shared a care profile with you yet. Give your username, <strong>{{ user.username }}</strong>, to the patient so they can add you.</p>
+            {% endif %}
+        {% elif profile %}
             <p class="home-profile">{{ profile.display_name }}</p>
             <a class="button" href="{% url 'profile_chat' profile.pk %}">Ask a question <span aria-hidden="true">→</span></a>
         {% elif can_chat %}
@@ -15,7 +37,8 @@
             <a class="button" href="{% url 'login' %}?next={% url 'home' %}">Sign in <span aria-hidden="true">→</span></a>
             <a class="upload-link" href="{% url 'register' %}">Create an account</a>
         {% endif %}
-        {% if user.is_authenticated %}<a class="upload-link" href="{% url 'documents' %}?new=1">Upload a document</a>{% endif %}
+        {% if paused %}<p class="subtle">You were given caregiver access to {% for item in paused %}{{ item.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}. Patient accounts can't be caregivers, so that access is paused. To help with another profile, create a separate caregiver account.</p>{% endif %}
+        {% if user.is_authenticated and not is_caregiver or shared %}<a class="upload-link" href="{% url 'documents' %}?new=1">Upload a document</a>{% endif %}
     </div>
     <div class="home-art">{% include 'knowledge/record_illustration.html' %}</div>
 </section>

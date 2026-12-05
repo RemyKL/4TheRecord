@@ -320,3 +320,12 @@ html.sources-panel-open { overflow: hidden; }
   .chat-page .chat-about { margin-top: 4px; max-height: 96px; }
   .chat-page footer { font-size: 14px; padding-top: 6px; padding-bottom: 6px; }
 }
+
+/* US14: a caregiver's selected patient. */
+.patient-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 8px 26px; border-bottom: 1.5px solid var(--ink); background: var(--question); }
+.patient-current { margin: 0; }
+.patient-notice { flex-basis: 100%; margin: 0; padding: 8px 14px; border: 1.5px solid var(--orange); border-radius: 8px; background: var(--paper); }
+.patient-change { display: inline-flex; align-items: center; min-height: 44px; }
+.patient-list .patient-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+.patient-list .patient-actions form { margin: 0; }
+@media (max-width: 700px) { .patient-bar { padding: 8px 18px; } }

@@ -5,9 +5,27 @@ from django.db import transaction
 
 from knowledge.models import CareProfile
 
+from .models import Account, account_type
 
-class RegistrationForm(UserCreationForm):
-    """Creates an older adult's account together with the care profile they own."""
+
+class CaregiverRegistrationForm(UserCreationForm):
+    """Creates a caregiver account. Caregivers don't get a care profile of their own."""
+
+    account_type = Account.CAREGIVER
+
+    @transaction.atomic
+    def save(self, commit=True):
+        if not commit:
+            raise ValueError(f"{type(self).__name__} must be saved with commit=True.")
+        user = super().save(commit=True)
+        Account.objects.create(user=user, account_type=self.account_type)
+        return user
+
+
+class PatientRegistrationForm(CaregiverRegistrationForm):
+    """Creates a patient account together with the care profile they own."""
+
+    account_type = Account.PATIENT
 
     display_name = forms.CharField(
         label="Your name",
@@ -26,9 +44,7 @@ class RegistrationForm(UserCreationForm):
 
     @transaction.atomic
     def save(self, commit=True):
-        if not commit:
-            raise ValueError("RegistrationForm must be saved with commit=True.")
-        user = super().save(commit=True)
+        user = super().save(commit=commit)
         CareProfile.objects.create(owner=user, display_name=self.cleaned_data["display_name"])
         return user
 
@@ -38,7 +54,7 @@ class CaregiverGrantForm(forms.Form):
         label="Caregiver's username",
         max_length=150,
         strip=True,
-        help_text="They need a 4TheRecord account already.",
+        help_text="They need a 4TheRecord caregiver account already.",
         widget=forms.TextInput(attrs={"autocapitalize": "none", "autocomplete": "off", "spellcheck": "false"}),
     )
 
@@ -53,6 +69,10 @@ class CaregiverGrantForm(forms.Form):
             raise forms.ValidationError("No registered user has that username. Check the spelling.")
         if caregiver.pk == self.profile.owner_id:
             raise forms.ValidationError("That's your own account. You already have access.")
+        if account_type(caregiver) != Account.CAREGIVER:
+            raise forms.ValidationError(
+                f"{caregiver.username} isn't a caregiver account. Only caregiver accounts can be given access."
+            )
         if self.profile.caregiver_access.filter(caregiver=caregiver).exists():
             raise forms.ValidationError(f"{caregiver.username} already has access.")
         self.caregiver = caregiver

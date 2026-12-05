@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}4TheRecord{% endblock %}</title>
     <link rel="icon" type="image/svg+xml" href="{% static 'knowledge/logo.svg' %}">
-    <link rel="stylesheet" href="{% static 'knowledge/chat.css' %}?v=2">
+    <link rel="stylesheet" href="{% static 'knowledge/chat.css' %}?v=4">
     {% block scripts %}{% endblock %}
 </head>
 <body class="{% block page_class %}{% endblock %}">
@@ -17,11 +17,14 @@
         <nav aria-label="Main navigation">
             <a href="{% url 'home' %}" {% if active_page == 'home' %}aria-current="page"{% endif %}>Home</a>
             {% if profile %}<a href="{% url 'profile_chat' profile.pk %}" {% if active_page == 'chat' %}aria-current="page"{% endif %}>Chat</a>{% endif %}
-            {% if user.is_authenticated %}<a href="{% url 'caregivers' %}" {% if active_page == 'caregivers' %}aria-current="page"{% endif %}>Caregivers</a>{% endif %}
+            {% if user.is_authenticated %}<a href="{% url 'documents' %}" {% if active_page == 'documents' %}aria-current="page"{% endif %}>Documents</a>{% endif %}
+            {% if user.is_authenticated and not is_caregiver %}<a href="{% url 'caregivers' %}" {% if active_page == 'caregivers' %}aria-current="page"{% endif %}>Caregivers</a>{% endif %}
             {% if user.is_authenticated and user.is_active and user.is_staff %}<a href="{% url 'log.index' %}" {% if active_page == 'logs' %}aria-current="page"{% endif %}>Usage logs</a>{% endif %}
             <div class="account-nav">
             {% if user.is_authenticated %}
-                {% if user.is_staff %}<span class="demo-label">Staff demo</span>{% endif %}
+                {% if user.is_staff %}<span class="demo-label">Staff demo</span>
+                {% elif is_patient %}<span class="demo-label">Patient account</span>
+                {% elif is_caregiver %}<span class="demo-label">Caregiver account</span>{% endif %}
                 <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="link-button">Sign out</button></form>
             {% else %}
                 <a href="{% url 'login' %}" {% if active_page == 'login' %}aria-current="page"{% endif %}>Sign in</a>
@@ -29,6 +32,7 @@
             {% endif %}
             </div>
         </nav>
+        {% if care_selection.profiles or care_selection.revoked %}{% include 'knowledge/patient_bar.html' %}{% endif %}
     </header>
     <main id="main">{% block content %}{% endblock %}</main>
     <footer>Synthetic information only</footer>

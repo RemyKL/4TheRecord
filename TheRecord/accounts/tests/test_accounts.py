@@ -12,10 +12,16 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 PASSWORD = "a-Long-synthetic-passphrase-91"
 
 
-def register(client, username="rosa", name="Rosa Synthetic", **extra):
-    data = {"username": username, "display_name": name, "password1": PASSWORD, "password2": PASSWORD}
+def register(client, username="rosa", name="Rosa Synthetic", kind="patient", **extra):
+    data = {"username": username, "password1": PASSWORD, "password2": PASSWORD}
+    if kind == "patient":
+        data["display_name"] = name
     data.update(extra)
-    return client.post("/accounts/register/", data)
+    return client.post(f"/accounts/register/{kind}/", data)
+
+
+def register_caregiver(client, username="carl", **extra):
+    return register(client, username, kind="caregiver", **extra)
 
 
 class RegistrationTests(TestCase):
@@ -48,7 +54,8 @@ class RegistrationTests(TestCase):
 
     def test_signed_in_user_is_sent_home(self):
         register(self.client)
-        self.assertRedirects(self.client.get("/accounts/register/"), "/")
+        for url in ("/accounts/register/", "/accounts/register/patient/", "/accounts/register/caregiver/"):
+            self.assertRedirects(self.client.get(url), "/")
         self.assertRedirects(self.client.get("/accounts/login/"), "/")
 
 

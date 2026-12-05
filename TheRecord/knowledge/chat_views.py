@@ -1,4 +1,5 @@
 import logging
+from dataclasses import replace
 from datetime import datetime
 from time import perf_counter_ns
 from uuid import uuid4
@@ -14,6 +15,7 @@ from .access import accessible_profiles, is_signed_in
 from .document_indexing import FAILED, PROCESSING, UNQUEUED, index_status
 from .forms import QuestionForm
 from .rag.service import answer_question
+from .selection import current_selection, select
 
 logger = logging.getLogger(__name__)
 
@@ -59,8 +61,18 @@ def profile_chat(request, profile_id):
         if request.user.is_staff:
             return render(request, "knowledge/chat_access.html", {"missing": True}, status=404)
         return denied(request, "You no longer have access to this care profile.", forbidden=True)
+    selection = current_selection(request)
+    if selection is not None:
+        # Opening a patient's chat selects that patient. A question posted from
+        # an older tab still goes only to the profile in its URL, and the page
+        # shows that profile as selected.
+        if request.method == "GET" and any(item.pk == profile.pk for item in selection.profiles):
+            select(request, profile)
+        selection = replace(current_selection(request), profile=profile)
     form = QuestionForm(request.POST if request.method == "POST" else None)
     context = {"profile": profile, "form": form, "active_page": "chat", "can_chat": True}
+    if selection is not None:
+        context["care_selection"] = selection
     code = 200
     if request.method == "POST":
         if form.is_valid():

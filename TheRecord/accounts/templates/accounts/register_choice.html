@@ -1,0 +1,19 @@
+{% extends 'knowledge/base.html' %}
+{% block title %}Create an account — 4TheRecord{% endblock %}
+{% block content %}
+<h1>Create an account</h1>
+<p class="subtle">Choose the kind of account that fits you. You can't change it later.</p>
+<ul class="caregiver-list account-choices">
+    <li>
+        <div><span class="caregiver-name">Patient</span>
+            <span class="subtle">Comes with your own care profile. You choose which caregivers can use it.</span></div>
+        <a class="button" href="{% url 'register_patient' %}">Sign up as a patient</a>
+    </li>
+    <li>
+        <div><span class="caregiver-name">Caregiver</span>
+            <span class="subtle">Helps with someone else's care profile once they give you access. No profile of your own.</span></div>
+        <a class="button" href="{% url 'register_caregiver' %}">Sign up as a caregiver</a>
+    </li>
+</ul>
+<p class="account-alt">Already have an account? <a href="{% url 'login' %}">Sign in</a></p>
+{% endblock %}

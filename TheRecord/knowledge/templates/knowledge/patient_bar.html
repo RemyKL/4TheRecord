@@ -1,0 +1,11 @@
+{# A caregiver's selected patient. Chat, documents and uploads all follow it; patients are chosen on Home. #}
+<section class="patient-bar" aria-label="Selected patient">
+    {% if care_selection.revoked %}<p class="patient-notice" role="status">Your access to the patient you had selected was removed.{% if care_selection.profile %} Showing another patient who shared their profile with you.{% endif %}</p>{% endif %}
+    {% if care_selection.profile %}
+        <p class="patient-current">Patient: <strong>{{ care_selection.profile.display_name }}</strong></p>
+        {% if care_selection.profiles|length > 1 %}<a class="patient-change" href="{% url 'home' %}">Change patient</a>{% endif %}
+    {% elif care_selection.profiles %}
+        <p class="patient-current">No patient selected</p>
+        <a class="patient-change" href="{% url 'home' %}">Choose a patient</a>
+    {% endif %}
+</section>

@@ -53,13 +53,18 @@
         <form class="document-form" method="post" action="{% url 'upload_document' %}" enctype="multipart/form-data">
             {% csrf_token %}
             <p>Upload synthetic documents only. Extracted text is sent to Gemini for search indexing.</p>
+            {% if care_selection.profile %}<p class="upload-patient">Uploading to <strong>{{ care_selection.profile.display_name }}</strong></p>{% endif %}
             {{ form.as_p }}
             {% if form.errors %}<p>Select the PDF again before retrying.</p>{% endif %}
             {% if inline_indexing %}<p>Keep this page open while the PDF is indexed. If the page times out, check Documents before uploading again.</p>{% endif %}
             <button type="submit">Upload</button>
         </form>
+    {% elif care_selection.profiles %}
+        <p>Choose a patient on the <a href="{% url 'home' %}">Home page</a> to see and upload their documents.</p>
+        <button type="button" disabled>Upload</button>
     {% else %}
-        <p>A care profile must be created before uploading a document.</p>
+        {% if is_caregiver %}<p>No one has shared a care profile with you, so there's nowhere to upload a document yet.</p>
+        {% else %}<p>A care profile must be created before uploading a document.</p>{% endif %}
         <button type="button" disabled>Upload</button>
     {% endif %}
 </section>

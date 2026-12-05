@@ -80,7 +80,13 @@ environment once the Web tab points to the working replacement. Stop any existin
 indexing worker before switching to inline mode, leave `DOCUMENT_INDEXING_MODE` unset, and
 reload the website from PythonAnywhere's Web tab.
 
-Register at `/accounts/register/` and upload a text-based PDF at `/documents/`.
+Register at `/accounts/register/` as a **patient** (gets a care profile and manages
+caregivers) or a **caregiver** (no profile of their own; sees profiles shared with them
+on the home page). Run `manage.py migrate` after pulling: `accounts.0002_account`
+makes existing profile owners patients and everyone else caregivers. Accounts that
+owned a profile *and* were a caregiver become patients; their caregiver grants are kept
+but paused until removed. Users made with `createsuperuser` have no account type until
+one is set in the admin. Upload a text-based PDF at `/documents/`.
 The upload response shows **Ready to search** after indexing succeeds, and the
 user can follow its chat link and ask right away. No worker is needed. If an
 upload times out, check Documents before trying again. Care-profile owners can

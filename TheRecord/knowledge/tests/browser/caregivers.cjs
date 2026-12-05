@@ -7,26 +7,32 @@ const base = process.env.BASE_URL;
 const password = 'a-Long-synthetic-passphrase-91';
 const shot = async (page, name) => (await page.waitForTimeout(400), page.screenshot({path: path.join(process.env.SCREENSHOT_DIR, `${name}.png`), fullPage: true}));
 
-async function register(browser, username, name) {
+async function register(browser, username, name, kind) {
   const context = await browser.newContext({viewport: {width: 1100, height: 900}});
   const page = await context.newPage();
   await page.goto(`${base}/`);
   await page.getByRole('link', {name: 'Create account'}).first().click();
-  await page.getByLabel('Your name').fill(name);
+  await page.getByRole('link', {name: `Sign up as a ${kind}`}).click();
+  if (kind === 'patient') await page.getByLabel('Your name').fill(name);
   await page.getByLabel('Username').fill(username);
   await page.getByLabel(/^Password:?$/).fill(password);
   await page.getByLabel('Password confirmation').fill(password);
   await page.getByRole('button', {name: 'Create account'}).click();
   await page.waitForURL(`${base}/`);
-  assert.equal(await page.locator('.home-profile').textContent(), name, `${username} sees own profile`);
+  if (kind === 'patient') {
+    assert.equal(await page.locator('.home-profile').textContent(), name, `${username} sees own profile`);
+  } else {
+    assert.ok(await page.getByText('No one has shared a care profile with you yet.').isVisible(), `${username} has no profile`);
+    assert.equal(await page.getByRole('link', {name: 'Caregivers'}).count(), 0, 'caregiver nav has no Caregivers link');
+  }
   return page;
 }
 
 (async () => {
   const browser = await chromium.launch({headless: true, ...(process.env.CHAT_BROWSER_CHANNEL ? {channel: process.env.CHAT_BROWSER_CHANNEL} : {})});
   try {
-    const owner = await register(browser, 'rosa-owner', 'Rosa Synthetic');
-    const carer = await register(browser, 'carl-carer', 'Carl Synthetic');
+    const owner = await register(browser, 'rosa-owner', 'Rosa Synthetic', 'patient');
+    const carer = await register(browser, 'carl-carer', null, 'caregiver');
     const ownerChat = await owner.getByRole('link', {name: /Ask a question/}).getAttribute('href');
 
     // Before a grant, the caregiver is refused.
@@ -45,10 +51,10 @@ async function register(browser, username, name) {
     assert.ok(await owner.getByRole('button', {name: 'Remove access for carl-carer'}).isVisible());
     await shot(owner, '1-owner-granted');
 
-    // Caregiver finds the shared profile and chats with the (stubbed) chatbot.
+    // Caregiver finds the shared profile on their home page and chats with the (stubbed) chatbot.
     await carer.goto(`${base}/`);
-    await carer.getByRole('link', {name: 'Caregivers'}).click();
-    assert.ok(await carer.getByText('Rosa Synthetic', {exact: true}).isVisible(), 'shared profile listed');
+    assert.ok(await carer.locator('#main').getByText('Rosa Synthetic', {exact: true}).isVisible(), 'shared profile listed');
+    assert.ok(await carer.getByRole('region', {name: 'Selected patient'}).getByText('Rosa Synthetic').isVisible(), 'only shared patient is selected');
     await shot(carer, '2-caregiver-shared-with-you');
     await carer.getByRole('link', {name: /Ask a question.*Rosa Synthetic/}).click();
     await carer.waitForURL(base + ownerChat);
@@ -60,7 +66,7 @@ async function register(browser, username, name) {
 
     // Caregiver uploads to the shared profile and sees the preview.
     await carer.goto(`${base}/documents/`);
-    await carer.getByLabel('Care profile').selectOption({label: 'Rosa Synthetic'});
+    assert.ok(await carer.getByText('Uploading to Rosa Synthetic').isVisible(), 'upload names the selected patient');
     await carer.getByLabel('PDF document').setInputFiles(process.env.UPLOAD_PDF);
     await carer.getByRole('button', {name: 'Upload'}).click();
     await carer.getByText('Uploaded "visit-note" to Rosa Synthetic.').waitFor();
@@ -88,10 +94,10 @@ async function register(browser, username, name) {
 
     await carer.goto(`${base}/documents/`);
     assert.equal(await carer.getByText(/November 18 at 10 AM/).count(), 0, 'upload preview hidden after revoke');
-    assert.deepEqual(await carer.getByLabel('Care profile').locator('option').allTextContents(),
-                     ['Select a care profile', 'Carl Synthetic'], 'only own profile offered for upload');
-    await carer.goto(`${base}/accounts/caregivers/`);
-    assert.ok(await carer.getByText('No one has shared a care profile with you.').isVisible());
+    assert.equal(await carer.getByText(/Uploading to/).count(), 0, 'no profile offered for upload after revoke');
+    assert.ok(await carer.getByText(/No one has shared a care profile with you, so/).isVisible());
+    await carer.goto(`${base}/`);
+    assert.ok(await carer.getByText('No one has shared a care profile with you yet.').isVisible());
 
     // Owner still has their chatbot.
     await owner.goto(base + ownerChat);

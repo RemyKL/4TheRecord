@@ -8,14 +8,16 @@ from django.core.paginator import Paginator
 from django.db import DatabaseError, transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import Resolver404, resolve
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
-from .access import can_access_chat, owned_profile
+from .access import can_access_chat, owned_profile, paused_shared_profiles, shared_profiles
 from .document_indexing import FAILED, READY, UNQUEUED, index_status
 from .forms import DocumentUploadForm
 from .models import CareProfile, KnowledgeSource
+from .selection import current_selection, select
 from .rag import embedding
 from .rag.errors import RAGError
 from .rag.indexing import prepare_index, replace_index, write_chunks
@@ -59,25 +61,64 @@ def demo_profile():
     return profiles.order_by("pk").first()
 
 
-def nav_profile(user):
-    """The profile linked from navigation: the user's own, else the staff demo."""
+def nav_profile(request):
+    """The profile linked from navigation: a caregiver's selected patient, the user's own, or the staff demo."""
+    selection = current_selection(request)
+    if selection is not None:
+        return selection.profile
+    user = request.user
     return owned_profile(user) or (demo_profile() if can_access_chat(user) else None)
+
+
+# Pages a selection may return to; anything else goes home (no open redirects).
+SELECT_RETURNS = {"documents", "home"}
+
+
+@login_required
+@never_cache
+@require_POST
+def select_profile(request):
+    """Select a patient from the caregiver's Home list (only patients who shared with them)."""
+    selection = current_selection(request)
+    if selection is None:
+        return render(request, "knowledge/chat_access.html", {"forbidden": True}, status=403)
+    profile_id = request.POST.get("profile", "")
+    profile = next((item for item in selection.profiles if str(item.pk) == profile_id), None)
+    if profile is None:
+        # Not shared with this caregiver (or no longer): leave the selection alone.
+        return render(request, "knowledge/chat_access.html", {"forbidden": True}, status=403)
+    select(request, profile)
+    try:
+        match = resolve(request.POST.get("next", "/"))
+    except Resolver404:
+        match = None
+    if match is None or match.url_name not in SELECT_RETURNS:
+        return redirect("home")
+    return redirect(match.url_name)
+
+
+def upload_form(request, *args):
+    return DocumentUploadForm(*args, user=request.user, selection=current_selection(request))
 
 
 @never_cache
 @require_GET
 def home(request):
     owned = owned_profile(request.user)
-    profile = nav_profile(request.user)
-    return render(request, "knowledge/home.html", {"profile": profile, "active_page": "home",
-                  "owns_profile": owned is not None, "can_chat": profile is not None or can_access_chat(request.user)})
+    profile = nav_profile(request)
+    return render(request, "knowledge/home.html", {
+        "profile": profile, "active_page": "home", "owns_profile": owned is not None,
+        "can_chat": profile is not None or can_access_chat(request.user),
+        "shared": shared_profiles(request.user), "paused": paused_shared_profiles(request.user),
+    })
 
 
 @never_cache
 @login_required
 @require_GET
 def documents(request):
-    form = DocumentUploadForm(user=request.user)
+    # For caregivers the form, preview and list all follow the selected patient.
+    form = upload_form(request)
     source = None
     # Consume a pending preview once, and only if still accessible. The home link starts a fresh upload.
     source_id = request.session.pop("uploaded_source_id", None)
@@ -109,14 +150,15 @@ def documents(request):
         "source": source,
         "preview_lines": document_preview_lines(source.content) if source else (),
         "can_chat": True,
-        "profile": nav_profile(request.user),
+        "profile": nav_profile(request),
+        "active_page": "documents",
     })
 
 
 @login_required
 @require_POST
 def upload_document(request):
-    form = DocumentUploadForm(request.POST, request.FILES, user=request.user)
+    form = upload_form(request, request.POST, request.FILES)
     inline = settings.DOCUMENT_INDEXING_MODE == "inline"
     status_code = 400
     if form.is_valid():
@@ -161,7 +203,7 @@ def upload_document(request):
             return redirect("documents")
 
     return render(request, "knowledge/documents.html", {
-        "form": form, "inline_indexing": inline, "can_chat": True, "profile": nav_profile(request.user),
+        "form": form, "inline_indexing": inline, "can_chat": True, "profile": nav_profile(request),
     }, status=status_code)
 
 

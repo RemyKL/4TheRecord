@@ -23,7 +23,8 @@
         {% for access in caregivers %}
         <li>
             <div><span class="caregiver-name">{{ access.caregiver.username }}</span>
-                <span class="subtle">Added {{ access.granted_at|date:"M j, Y" }}</span></div>
+                {% if access.is_paused %}<span class="subtle">Access paused: this isn't a caregiver account. Remove it, and ask them to sign up as a caregiver if they still need access.</span>
+                {% else %}<span class="subtle">Added {{ access.granted_at|date:"M j, Y" }}</span>{% endif %}</div>
             <form method="post" action="{% url 'revoke_caregiver' access.pk %}">
                 {% csrf_token %}
                 <button type="submit" class="secondary-button" aria-label="Remove access for {{ access.caregiver.username }}">Remove access</button>
@@ -38,18 +39,4 @@
 {% else %}
 <p>Only the owner of a care profile can manage its caregivers. Your account doesn't own a care profile.</p>
 {% endif %}
-
-<section aria-labelledby="shared-heading" class="caregiver-section">
-    <h2 id="shared-heading">Shared with you</h2>
-    {% if shared %}
-    <ul class="caregiver-list">
-        {% for item in shared %}
-        <li><span class="caregiver-name">{{ item.display_name }}</span>
-            <a href="{% url 'profile_chat' item.pk %}">Ask a question<span class="visually-hidden"> about {{ item.display_name }}</span></a></li>
-        {% endfor %}
-    </ul>
-    {% else %}
-    <p>No one has shared a care profile with you.</p>
-    {% endif %}
-</section>
 {% endblock %}
