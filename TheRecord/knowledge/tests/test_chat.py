@@ -66,6 +66,25 @@ class ChatTests(TestCase):
         self.assertIsNotNone(usage.created_at)
         self.assertNotIn("question", {field.name for field in QueryLog._meta.fields})
 
+    @patch('knowledge.chat_views.answer_question')
+    def test_shows_selected_intent_and_notice(self, service):
+        service.return_value = AnswerResult(
+            'answered', claims=(AnswerClaim('The saved note lists Demo tablet A at 8 AM.', (1,)),),
+            citations=(CitationSnapshot(1, 5, "digest", "Source", "records.pdf", ()),),
+            intent='care_advice', notice='Check with the care team before changing care.',
+        )
+        response = self.client.post(self.url, {'question': 'Should I skip tablet A?'},
+                                    headers={'X-Record-Fragment': 'turn'})
+        self.assertContains(response, 'data-intent="care_advice"')
+        self.assertContains(response, '<small class="answer-intent">Care advice request</small>', html=True)
+        self.assertContains(response, 'Check with the care team before changing care.')
+
+    @patch('knowledge.chat_views.answer_question')
+    def test_failed_turn_hides_intent_label(self, service):
+        service.return_value = AnswerResult('unavailable', reason_code='gemini_http_503', intent='summary')
+        response = self.client.post(self.url, {'question': 'Summarize her records'})
+        self.assertNotContains(response, 'answer-intent', status_code=503)
+
     @patch('knowledge.chat_views.answer_question', side_effect=RuntimeError("service failed"))
     def test_failed_answer_attempt_is_logged_and_error_is_not_swallowed(self, service):
         with self.assertRaisesMessage(RuntimeError, "service failed"):

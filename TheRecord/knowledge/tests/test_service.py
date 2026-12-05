@@ -152,6 +152,33 @@ class ServiceTests(TestCase):
         self.assertEqual(result.reason_code, "provider_timeout")
         self.assertNotIn("couldn't find", result.answer)
 
+    def test_question_intent_selects_prompt_schema_and_result_metadata(self):
+        sent = []
+
+        def provider(prompt):
+            sent.append(prompt)
+            return {**self.valid, "claims": self.valid["claims"] * 4}
+
+        summary = self.answer(callback=provider, question="Summarize my follow-up records")
+        self.assertEqual(sent[0].intent, "summary")
+        self.assertIn("INTENT: overview", sent[0].system)
+        # Four claims fit the overview schema but not the factual one.
+        self.assertEqual((summary.status, summary.intent, len(summary.claims)), ("answered", "summary", 4))
+        factual = self.answer(callback=provider)
+        self.assertEqual(sent[1].intent, "factual")
+        self.assertEqual((factual.status, factual.reason_code), ("invalid_response", "invalid_answer_schema"))
+        self.assertEqual(factual.intent, "factual")
+
+    def test_advice_requests_carry_the_application_notice(self):
+        result = self.answer(question="Should I stop the medication before my follow-up?")
+        self.assertEqual(result.intent, "care_advice")
+        self.assertIn("cannot give medical advice", result.notice)
+        self.assertTrue(result.answer.endswith(result.notice))
+        insufficient = self.answer({"status": "insufficient_evidence", "partial": False, "claims": []},
+                                   question="Is it safe to skip my follow-up?")
+        self.assertIn("cannot give medical advice", insufficient.answer)
+        self.assertEqual(self.answer().notice, "")
+
     def test_context_overflow_never_calls_provider(self):
         from knowledge.rag.prompts import build_prompt
         from knowledge.rag.contracts import EvidencePassage

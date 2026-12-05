@@ -3,7 +3,6 @@ import json
 from django.conf import settings
 
 from .errors import RAGError
-from .prompts import GroundedOutput
 
 
 class GeminiProvider:
@@ -33,11 +32,12 @@ class GeminiProvider:
                 model=self.model, contents=prompt.user,
                 config=types.GenerateContentConfig(
                     system_instruction=prompt.system,
-                    temperature=0 if self.model.startswith("gemini-2") else None,
+                    # Gemini 3 models are tuned for their default temperature.
+                    temperature=prompt.temperature if self.model.startswith("gemini-2") else None,
                     candidate_count=1 if self.model.startswith("gemini-2") else None,
                     max_output_tokens=2048, automatic_continuation=False,
                     response_mime_type="application/json",
-                    response_json_schema=GroundedOutput.model_json_schema(),
+                    response_json_schema=prompt.output_model.model_json_schema(),
                     automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
                     thinking_config=(types.ThinkingConfig(thinking_budget=0)
                                      if self.model in {"gemini-2.5-flash", "gemini-2.5-flash-lite"}

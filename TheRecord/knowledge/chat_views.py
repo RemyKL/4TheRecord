@@ -13,6 +13,7 @@ from log.models import QueryLog
 from .access import accessible_profiles, is_signed_in
 from .document_indexing import FAILED, PROCESSING, UNQUEUED, index_status
 from .forms import QuestionForm
+from .rag.intents import STRATEGY_BY_INTENT
 from .rag.service import answer_question
 
 logger = logging.getLogger(__name__)
@@ -100,7 +101,10 @@ def profile_chat(request, profile_id):
                 message = "Your question is too long to process. Try a shorter, self-contained question."
             if result.status == "invalid_input":
                 form.add_error("question", message)
+            strategy = STRATEGY_BY_INTENT.get(result.intent)
+            intent_label = "Saved response" if result.response_text else strategy.label if strategy else ""
             context.update(result=result, answer_generated_at=datetime.fromisoformat(result.generated_at),
+                           intent_label=intent_label if code == 200 else "",
                            turn_id=result.turn_id, question=question,
                            answer=message, label=LABELS[result.status], success=code == 200)
         else:

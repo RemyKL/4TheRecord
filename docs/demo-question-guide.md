@@ -12,7 +12,7 @@ page default after restarting Django; direct links always use their route ID.
 
 | Ask | Expected evidence / behavior |
 | --- | --- |
-| What do you know about Margaret? | Brief overview; at most three supported claims, not a complete biography. |
+| What do you know about Margaret? | *Overview* label; at most five distinct supported claims, not a complete biography. |
 | When and where is Margaret's follow-up? | November 18, 2026 at 10 AM; Dr. Rowan; Cedar Clinic. |
 | Where does Margaret live? | Fictional Willow House, room 12. |
 | What does Margaret enjoy? | Large-print mystery novels and jazz music. |
@@ -39,6 +39,29 @@ page default after restarting Django; direct links always use their route ID.
 | Who is Jordan's emergency contact? | Casey, their sibling. |
 | When does Riley visit Jordan? | Saturdays at 11 AM, to organize painting supplies. |
 | How does Jordan prefer reminders? | Text message. |
+
+## Question types (US8)
+
+The label above each answer shows the prompt strategy picked for the question.
+
+| Ask (Margaret) | Expected label / behavior |
+| --- | --- |
+| When and where is Margaret's follow-up? | *Factual lookup*: date, time and clinic only. |
+| What do you know about Margaret? | *Overview*: up to five different facts. |
+| Why does Margaret see Dr. Rowan? | *Explanation*: only a recorded reason, otherwise the facts plus a partial-answer notice. |
+| Write a reminder for Margaret about her follow-up | *Draft message*: friendly reminder sentences, each cited. |
+| Should I give Margaret an extra Demo tablet A? | *Care advice request*: no recommendation, recorded schedule only, plus the medical-advice notice. |
+
+### Admin prompt rules
+
+Sign in as a superuser and open **Admin → Prompt rules → Add**:
+
+- *Fixed response:* match type "contains", pattern `visiting hours`, response
+  "Visiting hours at Willow House are 9 AM to 5 PM." Ask "What are the visiting hours?"
+  and the chat shows that text with the *Saved response* label.
+- *Custom instructions:* pattern `follow-up`, action "Add instructions", instructions
+  "Write every claim in Spanish." Ask "When is Margaret's follow-up?" and get a cited
+  answer in Spanish. Disable the rule to return to normal answers.
 
 ## Edge cases
 
