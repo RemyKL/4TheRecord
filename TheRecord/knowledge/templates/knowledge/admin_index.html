@@ -1,4 +1,7 @@
 {% extends "admin/index.html" %}
+{% load static %}
+
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'knowledge/admin.css' %}">{% endblock %}
 
 {% block content %}
 <p><a href="{% url 'admin_response_accuracy' %}">Response Accuracy</a></p>

@@ -1,4 +1,7 @@
 {% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'knowledge/admin.css' %}">{% endblock %}
 
 {% block breadcrumbs %}
 <div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; Response Accuracy</div>

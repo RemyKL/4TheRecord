@@ -13,7 +13,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
-from .access import can_access_chat, owned_profile, paused_shared_profiles, shared_profiles
+from .access import can_access_chat, is_signed_in, owned_profile
 from .document_indexing import FAILED, READY, UNQUEUED, index_status
 from .forms import DocumentUploadForm
 from .models import CareProfile, KnowledgeSource
@@ -104,13 +104,19 @@ def upload_form(request, *args):
 @never_cache
 @require_GET
 def home(request):
-    owned = owned_profile(request.user)
+    if not is_signed_in(request.user):
+        return redirect("login")
+    selection = current_selection(request)
+    if selection is not None:
+        # Caregivers choose a patient here. With exactly one shared profile there
+        # is nothing to choose, unless the page must explain a revoked selection.
+        if len(selection.profiles) == 1 and not selection.revoked:
+            return redirect("profile_chat", profile_id=selection.profiles[0].pk)
+        return render(request, "knowledge/home.html", {"shared": selection.profiles, "active_page": "home"})
     profile = nav_profile(request)
-    return render(request, "knowledge/home.html", {
-        "profile": profile, "active_page": "home", "owns_profile": owned is not None,
-        "can_chat": profile is not None or can_access_chat(request.user),
-        "shared": shared_profiles(request.user), "paused": paused_shared_profiles(request.user),
-    })
+    if profile:
+        return redirect("profile_chat", profile_id=profile.pk)
+    return render(request, "knowledge/home.html", {"can_chat": can_access_chat(request.user)})
 
 
 @never_cache

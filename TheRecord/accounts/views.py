@@ -8,7 +8,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from knowledge.access import owned_profile
+from knowledge.access import owned_profile, paused_shared_profiles
 
 from .forms import CaregiverGrantForm, CaregiverRegistrationForm, PatientRegistrationForm
 from .models import Account, CaregiverAccess, account_type
@@ -47,6 +47,7 @@ def render_caregivers(request, profile, form, status=200):
         "profile": profile,
         "form": form,
         "caregivers": access,
+        "paused": paused_shared_profiles(request.user),
         "active_page": "caregivers",
     }, status=status)
 

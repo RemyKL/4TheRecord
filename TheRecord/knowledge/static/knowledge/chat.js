@@ -174,7 +174,7 @@
       prepareCitations(renderedTurn);
       placeholder.replaceWith(renderedTurn);
       if (followLatest) showLatest(true);
-      else conversation.scrollTop = readingPosition;
+      else conversation.scrollTo({top: readingPosition, behavior: 'instant'});
       document.querySelector('#welcome').hidden = true;
       if (response.ok && turn.dataset.success === 'true') {
         status.textContent = 'Response added to the conversation.';
@@ -202,7 +202,7 @@
       placeholder.setAttribute('aria-label', 'Question and failed response');
       placeholder.classList.add('reply-arriving');
       if (followLatest) showLatest(true);
-      else conversation.scrollTop = readingPosition;
+      else conversation.scrollTo({top: readingPosition, behavior: 'instant'});
       status.textContent = reply.textContent;
     } finally {
       pending = false;

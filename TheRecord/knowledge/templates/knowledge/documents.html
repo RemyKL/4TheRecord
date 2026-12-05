@@ -3,7 +3,7 @@
 {% block scripts %}{% if inline_indexing %}<script defer src="{% static 'knowledge/document_upload.js' %}"></script>{% endif %}{% endblock %}
 {% block title %}Document uploads — 4TheRecord{% endblock %}
 {% block content %}
-<h1>Document uploads</h1>
+<header class="page-heading"><h1>Document uploads</h1><p>Add PDFs and see when they’re ready to search.</p></header>
 {% for message in messages %}
     {% if message.extra_tags != 'document-upload' or source %}
         <p class="section-kicker" role="status">{{ message }}</p>
@@ -52,11 +52,11 @@
     {% if form.care_profile.field.queryset.exists %}
         <form class="document-form" method="post" action="{% url 'upload_document' %}" enctype="multipart/form-data">
             {% csrf_token %}
-            <p>Upload synthetic documents only. Extracted text is sent to Gemini for search indexing.</p>
+            <p class="subtle">Use synthetic PDFs only. Gemini indexes the extracted text.</p>
             {% if care_selection.profile %}<p class="upload-patient">Uploading to <strong>{{ care_selection.profile.display_name }}</strong></p>{% endif %}
             {{ form.as_p }}
             {% if form.errors %}<p>Select the PDF again before retrying.</p>{% endif %}
-            {% if inline_indexing %}<p>Keep this page open while the PDF is indexed. If the page times out, check Documents before uploading again.</p>{% endif %}
+            {% if inline_indexing %}<p class="subtle">Keep this page open during indexing. If it times out, check Documents before retrying.</p>{% endif %}
             <button type="submit">Upload</button>
         </form>
     {% elif care_selection.profiles %}
@@ -71,28 +71,25 @@
 {% if document_rows %}
 <section class="document-panel" aria-labelledby="saved-documents-title">
     <h2 id="saved-documents-title">Saved documents</h2>
-    <table class="document-metadata">
-        <thead>
-            <tr><th scope="col">Document</th><th scope="col">Care profile</th><th scope="col">Search status</th></tr>
-        </thead>
-        <tbody>
-            {% for row in document_rows %}
-                <tr>
-                    <th scope="row">{{ row.source.title }}</th>
-                    <td><a href="{% url 'profile_chat' row.source.care_profile_id %}">{{ row.source.care_profile.display_name }}</a></td>
-                    <td>
-                        {{ row.status }}
-                        {% if row.can_retry %}
-                            <form method="post" action="{% url 'retry_document_index' row.source.pk %}">
-                                {% csrf_token %}
-                                <button type="submit">{% if inline_indexing %}Index now{% else %}Retry indexing{% endif %}</button>
-                            </form>
-                        {% endif %}
-                    </td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+    <ul class="document-list">
+        {% for row in document_rows %}
+            <li>
+                <div>
+                    <strong>{{ row.source.title }}</strong>
+                    <a class="subtle" href="{% url 'profile_chat' row.source.care_profile_id %}">{{ row.source.care_profile.display_name }}</a>
+                </div>
+                <div class="document-state">
+                    <span>{{ row.status }}</span>
+                    {% if row.can_retry %}
+                        <form method="post" action="{% url 'retry_document_index' row.source.pk %}">
+                            {% csrf_token %}
+                            <button class="secondary-button" type="submit">{% if inline_indexing %}Index now{% else %}Retry indexing{% endif %}</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
     <p><a href="?page={{ document_page.number }}">Refresh document status</a></p>
     {% if document_page.has_other_pages %}
         <nav aria-label="Saved document pages">

@@ -47,10 +47,10 @@ class CaregiverFlowTests(TestCase):
         self.assertContains(page, "carl can now use your care profile.")
         self.assertContains(page, "Remove access for carl")
 
-        # Caregiver sees the shared profile on their home page and can chat about it.
-        shared = self.caregiver.get("/")
+        # With one shared profile, the caregiver's Home opens it, and they can chat about it.
+        shared = self.caregiver.get("/", follow=True)
+        self.assertEqual(shared.redirect_chain, [(self.chat_url, 302)])
         self.assertContains(shared, "Rosa Synthetic")
-        self.assertContains(shared, self.chat_url)
         self.assertContains(self.caregiver.get(self.chat_url), "Rosa Synthetic")
         response = self.caregiver.post(self.chat_url, {"question": "When is the visit?"},
                                        HTTP_X_RECORD_FRAGMENT="turn")
@@ -113,7 +113,7 @@ class CaregiverFlowTests(TestCase):
         sam = CareProfile.objects.get(owner__username="sam")
         self.assertEqual(self.caregiver.get(f"/care-profiles/{sam.pk}/chat/").status_code, 403)
         self.assertEqual(self.stranger.get(self.chat_url).status_code, 403)
-        self.assertNotContains(self.stranger.get("/"), "Rosa Synthetic")
+        self.assertNotContains(self.stranger.get("/", follow=True), "Rosa Synthetic")
 
     def test_grant_validation(self):
         get_user_model().objects.create_user("inactive", password="x", is_active=False)
@@ -150,7 +150,7 @@ class CaregiverFlowTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertEqual(CaregiverAccess.objects.count(), 1)
         self.assertEqual(self.stranger.get(self.chat_url).status_code, 403)
-        self.assertRedirects(self.caregiver.get("/accounts/caregivers/"), "/")
+        self.assertRedirects(self.caregiver.get("/accounts/caregivers/"), "/", fetch_redirect_response=False)
         access = CaregiverAccess.objects.get()
         self.assertEqual(self.caregiver.post(f"/accounts/caregivers/{access.pk}/revoke/").status_code, 404)
 
@@ -211,11 +211,11 @@ class StaffBypassTests(TestCase):
 
     def test_staff_home_ignores_user_named_demo_profile(self):
         with self.settings(DEMO_CARE_PROFILE_ID=""):
-            response = self.staff.get("/")
+            response = self.staff.get("/", follow=True)
         self.assertContains(response, f"/care-profiles/{self.demo.pk}/chat/")
         self.assertNotContains(response, "Rosa")
         with self.settings(DEMO_CARE_PROFILE_ID=str(self.owned.pk)):
-            self.assertContains(self.staff.get("/"), "No demo profile is available")
+            self.assertContains(self.staff.get("/", follow=True), "No demo profile is available")
 
     def test_staff_cannot_upload_to_or_preview_owned_profile(self):
         source = KnowledgeSource.objects.create(care_profile=self.owned, title="Private", content="Private note")

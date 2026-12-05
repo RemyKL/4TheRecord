@@ -18,10 +18,11 @@ async function register(browser, username, name, kind) {
   await page.getByLabel(/^Password:?$/).fill(password);
   await page.getByLabel('Password confirmation').fill(password);
   await page.getByRole('button', {name: 'Create account'}).click();
-  await page.waitForURL(`${base}/`);
   if (kind === 'patient') {
-    assert.equal(await page.locator('.home-profile').textContent(), name, `${username} sees own profile`);
+    await page.waitForURL('**/care-profiles/*/chat/');
+    assert.equal(await page.locator('.profile-name').textContent(), name, `${username} sees own profile`);
   } else {
+    await page.waitForURL(`${base}/`);
     assert.ok(await page.getByText('No one has shared a care profile with you yet.').isVisible(), `${username} has no profile`);
     assert.equal(await page.getByRole('link', {name: 'Caregivers'}).count(), 0, 'caregiver nav has no Caregivers link');
   }
@@ -33,7 +34,7 @@ async function register(browser, username, name, kind) {
   try {
     const owner = await register(browser, 'rosa-owner', 'Rosa Synthetic', 'patient');
     const carer = await register(browser, 'carl-carer', null, 'caregiver');
-    const ownerChat = await owner.getByRole('link', {name: /Ask a question/}).getAttribute('href');
+    const ownerChat = new URL(owner.url()).pathname;
 
     // Before a grant, the caregiver is refused.
     let response = await carer.goto(base + ownerChat);
@@ -51,13 +52,11 @@ async function register(browser, username, name, kind) {
     assert.ok(await owner.getByRole('button', {name: 'Remove access for carl-carer'}).isVisible());
     await shot(owner, '1-owner-granted');
 
-    // Caregiver finds the shared profile on their home page and chats with the (stubbed) chatbot.
+    // With one shared profile, Home opens it directly; the caregiver chats with the (stubbed) chatbot.
     await carer.goto(`${base}/`);
-    assert.ok(await carer.locator('#main').getByText('Rosa Synthetic', {exact: true}).isVisible(), 'shared profile listed');
+    await carer.waitForURL(base + ownerChat);
     assert.ok(await carer.getByRole('region', {name: 'Selected patient'}).getByText('Rosa Synthetic').isVisible(), 'only shared patient is selected');
     await shot(carer, '2-caregiver-shared-with-you');
-    await carer.getByRole('link', {name: /Ask a question.*Rosa Synthetic/}).click();
-    await carer.waitForURL(base + ownerChat);
     await carer.getByLabel('Your question').fill('When is the follow-up?');
     await carer.getByRole('button', {name: 'Send question'}).click();
     await carer.locator('article.turn[data-success="true"]').waitFor();

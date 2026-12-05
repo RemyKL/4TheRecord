@@ -1,8 +1,9 @@
 {% extends 'knowledge/base.html' %}
-{% block title %}Create an account — 4TheRecord{% endblock %}
+{% block title %}Create an account — 4TheRecord
+{% endblock %}
 {% block content %}
-<h1>Create an account</h1>
-<p class="subtle">Choose the kind of account that fits you. You can't change it later.</p>
+<header class="page-heading"><h1>Create an account</h1><p>Choose the kind of account that fits you. You can't change it later.</p></header>
+<div class="account-panel">
 <ul class="caregiver-list account-choices">
     <li>
         <div><span class="caregiver-name">Patient</span>
@@ -16,4 +17,5 @@
     </li>
 </ul>
 <p class="account-alt">Already have an account? <a href="{% url 'login' %}">Sign in</a></p>
+</div>
 {% endblock %}

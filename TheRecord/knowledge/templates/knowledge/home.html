@@ -2,8 +2,7 @@
 {% block content %}
 <section class="home-intro">
     <div class="home-copy">
-        <p class="section-kicker">A little clarity, on record.</p>
-        <h1>What would you<br>like to know?</h1>
+        <h1>Care records</h1>
         {% if care_selection %}
             <h2 class="home-profile">Shared with you</h2>
             {% if shared %}
@@ -26,20 +25,12 @@
             {% else %}
             <p>No one has shared a care profile with you yet. Give your username, <strong>{{ user.username }}</strong>, to the patient so they can add you.</p>
             {% endif %}
-        {% elif profile %}
-            <p class="home-profile">{{ profile.display_name }}</p>
-            <a class="button" href="{% url 'profile_chat' profile.pk %}">Ask a question <span aria-hidden="true">→</span></a>
         {% elif can_chat %}
             <p>No demo profile is available. Ask an administrator to prepare the demo records.</p>
-        {% elif user.is_authenticated %}
-            <p>Your account doesn't have a care profile yet.</p>
         {% else %}
-            <a class="button" href="{% url 'login' %}?next={% url 'home' %}">Sign in <span aria-hidden="true">→</span></a>
-            <a class="upload-link" href="{% url 'register' %}">Create an account</a>
+            <p>Your account doesn't have a care profile yet.</p>
         {% endif %}
-        {% if paused %}<p class="subtle">You were given caregiver access to {% for item in paused %}{{ item.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}. Patient accounts can't be caregivers, so that access is paused. To help with another profile, create a separate caregiver account.</p>{% endif %}
-        {% if user.is_authenticated and not is_caregiver or shared %}<a class="upload-link" href="{% url 'documents' %}?new=1">Upload a document</a>{% endif %}
+        {% if not care_selection %}<a class="button" href="{% url 'caregivers' %}">View caregiver access</a>{% endif %}
     </div>
-    <div class="home-art">{% include 'knowledge/record_illustration.html' %}</div>
 </section>
 {% endblock %}

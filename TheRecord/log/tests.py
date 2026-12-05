@@ -32,7 +32,7 @@ class UsageLogTests(TestCase):
         self.assertEqual(response.context["status_answered"], 1)
         self.assertEqual(response.context["status_unavailable"], 1)
         self.assertEqual(response.context["error_count"], 1)
-        self.assertContains(self.client.get("/"), "Usage logs")
+        self.assertContains(self.client.get("/", follow=True), "Usage logs")
         self.assertContains(response, "Total queries")
         self.assertContains(response, "125 ms")
         self.assertContains(response, "Answered")
@@ -46,7 +46,6 @@ class UsageLogTests(TestCase):
         self.assertContains(response, "5:28")
         self.assertContains(response, "EST")
         self.assertContains(response, reverse("profile_chat", args=[profile.pk]))
-        self.assertContains(response, ">Chat</a>")
         self.assertContains(response, "Usage logs")
         self.assertIn("no-store", response["Cache-Control"])
 
@@ -56,7 +55,7 @@ class UsageLogTests(TestCase):
             self.client.logout()
             if user:
                 self.client.force_login(user)
-            self.assertNotContains(self.client.get("/"), "Usage logs")
+            self.assertNotContains(self.client.get("/", follow=True), "Usage logs")
             response = self.client.get(self.url)
             self.assertEqual(response.status_code, 403)
             self.assertNotContains(response, "Usage logs", status_code=403)

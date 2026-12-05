@@ -1,7 +1,9 @@
 {% extends 'knowledge/base.html' %}
-{% block title %}Create a {{ kind }} account — 4TheRecord{% endblock %}
+{% block title %}Create a {{ kind }} account — 4TheRecord
+{% endblock %}
 {% block content %}
-<h1>Create a {{ kind }} account</h1>
+<header class="page-heading"><h1>Create a {{ kind }} account</h1></header>
+<div class="account-panel">
 {% if kind == 'patient' %}
 <p class="subtle">Your account comes with your own care profile. Only you can open it, unless you give a caregiver access.</p>
 {% else %}
@@ -13,4 +15,5 @@
     <button type="submit">Create account</button>
 </form>
 <p class="account-alt"><a href="{% url 'register' %}">Choose a different account type</a> · Already have an account? <a href="{% url 'login' %}">Sign in</a></p>
+</div>
 {% endblock %}

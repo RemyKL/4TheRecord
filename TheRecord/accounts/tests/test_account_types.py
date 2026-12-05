@@ -19,11 +19,13 @@ class SignupTests(TestCase):
         self.assertEqual(self.client.post("/accounts/register/", {}).status_code, 405)
 
     def test_patient_signup_creates_profile_and_patient_navigation(self):
-        self.assertRedirects(register(self.client, "rosa", "Rosa Synthetic"), "/")
+        self.assertRedirects(register(self.client, "rosa", "Rosa Synthetic"), "/", fetch_redirect_response=False)
         user = get_user_model().objects.get(username="rosa")
         self.assertEqual(user.account.account_type, Account.PATIENT)
         self.assertEqual(user.care_profile.display_name, "Rosa Synthetic")
-        home = self.client.get("/")
+        # Home opens the patient's own chat.
+        home = self.client.get("/", follow=True)
+        self.assertEqual(home.redirect_chain, [(f"/care-profiles/{user.care_profile.pk}/chat/", 302)])
         self.assertContains(home, "Patient account")
         self.assertContains(home, 'href="/accounts/caregivers/"')
         self.assertContains(home, f"/care-profiles/{user.care_profile.pk}/chat/")
@@ -73,10 +75,10 @@ class GrantRevokeTests(TestCase):
         self.assertNotContains(self.carer.get("/"), "Rosa Synthetic")
         self.assertRedirects(self.patient.post("/accounts/caregivers/", {"username": "carl"}),
                              "/accounts/caregivers/", fetch_redirect_response=False)
-        home = self.carer.get("/")
-        self.assertContains(home, "Rosa Synthetic")
-        self.assertContains(home, f"/care-profiles/{self.profile.pk}/chat/")
-        self.assertContains(home, "Upload a document")
+        # One shared profile: Home opens it directly.
+        home = self.carer.get("/", follow=True)
+        self.assertEqual(home.redirect_chain, [(f"/care-profiles/{self.profile.pk}/chat/", 302)])
+        self.assertContains(home, "Patient: <strong>Rosa Synthetic</strong>", html=False)
         self.assertEqual(self.carer.get(f"/care-profiles/{self.profile.pk}/chat/").status_code, 200)
 
         access = CaregiverAccess.objects.get()
@@ -176,7 +178,7 @@ class AccountTypeMigrationTests(TransactionTestCase):
         self.assertContains(page, "Remove access for dual")
         dual_client = Client()
         dual_client.force_login(self.dual)
-        self.assertContains(dual_client.get("/"), "that access is paused")
+        self.assertContains(dual_client.get("/accounts/caregivers/"), "that access is paused")
 
     def test_reverse_restores_previous_access(self):
         self.migrate(self.after)

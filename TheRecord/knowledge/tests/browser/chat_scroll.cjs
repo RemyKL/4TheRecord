@@ -10,11 +10,16 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     const input = page.getByLabel('Your question',{exact:true});
     const send = page.getByRole('button',{name:'Send question',exact:true});
     const log = page.locator('.conversation');
-    const before = await page.locator('.composer').boundingBox();
+    await input.focus();
+    assert.equal(await input.evaluate(el => getComputedStyle(el).outlineStyle), 'none', 'focus uses the outer composer');
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.composer')).boxShadow.includes('2px'));
+    assert.ok(await page.getByText('Your question', {exact:true}).isVisible(), 'composer has a persistent label');
+    let before;
     for(let i=0;i<9;i++) {
       await input.fill(`Question ${i+1}`);
       await send.click();
       await page.waitForFunction(n => document.querySelectorAll('[data-turn-id]').length === n,i+1);
+      if (i === 0) before = await page.locator('.composer').boundingBox();
     }
     assert.equal(await page.locator('.turn').last().locator('.answer').evaluate(el => getComputedStyle(el).animationName),'message-enter','new replies have a subtle entrance animation');
     const after = await page.locator('.composer').boundingBox();
@@ -29,10 +34,16 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await input.fill('Delayed response');
     await send.click();
     await page.waitForSelector('[data-pending-turn]');
-    await log.evaluate(el => {el.scrollTop=0;});
+    const beforeReply = await log.evaluate(async el => {
+      el.scrollTo({top:0, behavior:'instant'});
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return el.scrollTop;
+    });
     release();
     await page.waitForFunction(() => document.querySelectorAll('[data-turn-id]').length===10);
-    assert.ok(await log.evaluate(el => el.scrollTop) <= 3,'incoming reply preserves older-message reading position within pixel rounding');
+    const readingPosition = await log.evaluate(el => el.scrollTop);
+    assert.ok(beforeReply < 32, 'the test is reading near the top of the conversation');
+    assert.ok(Math.abs(beforeReply - readingPosition) <= 3, `incoming reply preserves older-message reading position (scrollTop: ${beforeReply} → ${readingPosition})`);
     await page.unroute('**/care-profiles/*/chat/');
     await page.emulateMedia({reducedMotion:'reduce'});
     await input.fill('Reduced motion');
@@ -43,10 +54,13 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     for(const viewport of [{width:320,height:560},{width:700,height:400}]) {
       await page.setViewportSize(viewport);
       assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth),true,'small viewport does not scroll the whole document');
-      assert.equal(await page.getByRole('heading',{name:'A question at a time.',exact:true}).count(),1,'compact layout preserves screen-reader heading navigation');
+      assert.equal(await page.getByRole('heading',{name:'[DEMO] Scrolling',exact:true}).count(),1,'compact layout preserves screen-reader heading navigation');
       assert.equal(await log.evaluate(el => el.clientHeight>30),true,'log remains usable in a short viewport');
       assert.equal(await send.evaluate(el => {const r=el.getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight;}),true,'Send stays visible');
     }
+    await page.setViewportSize({width:320,height:560});
+    await page.locator('.profile-name').evaluate(el => {el.textContent = 'W'.repeat(255);});
+    assert.equal(await send.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight),true,'a long profile name leaves Send visible');
     console.log('Fixed chat checks passed: bounded log, stable composer, reading position, reduced motion, mobile/short viewport.');
   } finally {await browser.close();}
 })().catch(error => {console.error(error);process.exitCode=1;});

@@ -27,12 +27,12 @@ def register_caregiver(client, username="carl", **extra):
 class RegistrationTests(TestCase):
     def test_register_creates_owned_profile_and_signs_in(self):
         response = register(self.client)
-        self.assertRedirects(response, "/")
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
         user = get_user_model().objects.get(username="rosa")
         self.assertFalse(user.is_staff)
         self.assertEqual(user.care_profile.display_name, "Rosa Synthetic")
         self.assertEqual(int(self.client.session["_auth_user_id"]), user.pk)
-        home = self.client.get("/")
+        home = self.client.get("/", follow=True)
         self.assertContains(home, "Rosa Synthetic")
         self.assertContains(home, f"/care-profiles/{user.care_profile.pk}/chat/")
 
@@ -55,8 +55,8 @@ class RegistrationTests(TestCase):
     def test_signed_in_user_is_sent_home(self):
         register(self.client)
         for url in ("/accounts/register/", "/accounts/register/patient/", "/accounts/register/caregiver/"):
-            self.assertRedirects(self.client.get(url), "/")
-        self.assertRedirects(self.client.get("/accounts/login/"), "/")
+            self.assertRedirects(self.client.get(url), "/", fetch_redirect_response=False)
+        self.assertRedirects(self.client.get("/accounts/login/"), "/", fetch_redirect_response=False)
 
 
 class LoginLogoutTests(TestCase):
@@ -67,10 +67,10 @@ class LoginLogoutTests(TestCase):
     def test_login_and_logout(self):
         self.assertEqual(self.client.get("/accounts/login/").status_code, 200)
         response = self.client.post("/accounts/login/", {"username": "rosa", "password": PASSWORD})
-        self.assertRedirects(response, "/")
-        self.assertContains(self.client.get("/"), "Sign out")
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
+        self.assertContains(self.client.get("/", follow=True), "Sign out")
         response = self.client.post("/accounts/logout/")
-        self.assertRedirects(response, "/")
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
         self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_login_honours_safe_next(self):
@@ -81,7 +81,7 @@ class LoginLogoutTests(TestCase):
         self.assertRedirects(response, url)
         response = self.client.post("/accounts/login/", {"username": "rosa", "password": PASSWORD,
                                                          "next": "https://evil.example/"})
-        self.assertRedirects(response, "/")
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
 
     def test_wrong_password(self):
         response = self.client.post("/accounts/login/", {"username": "rosa", "password": "nope"})
@@ -119,7 +119,7 @@ class OwnershipTests(TestCase):
         service.assert_not_called()
 
     def test_home_shows_own_profile_not_demo(self):
-        response = self.client.get("/")
+        response = self.client.get("/", follow=True)
         self.assertContains(response, "Walt Synthetic")
         self.assertNotContains(response, "Rosa Synthetic")
         self.assertNotContains(response, "Staff demo")
