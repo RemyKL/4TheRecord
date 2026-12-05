@@ -1,13 +1,15 @@
-<article class="turn" data-turn-id="{{ turn_id }}" data-success="{{ success|yesno:'true,false' }}" aria-label="Question and response">
+<article class="turn" data-turn-id="{{ turn_id }}"{% if result.intent %} data-intent="{{ result.intent }}"{% endif %} data-success="{{ success|yesno:'true,false' }}" aria-label="Question and response">
     <div class="bubble question"><span class="visually-hidden">You asked: </span><p>{{ question }}</p></div>
     <div class="bubble answer {% if not success %}error{% endif %}">
         <h2 {% if success and result.status == "answered" and not result.partial %}class="visually-hidden"{% endif %}>{{ label }}</h2>
+        {% if intent_label %}<small class="answer-intent">{{ intent_label }}</small>{% endif %}
         {% if result.claims %}
             {% if result.status == 'conflicting_evidence' %}<p class="answer-notice">The saved records contain conflicting information.</p>{% endif %}
             {% for claim in result.claims %}
                 <p class="answer-claim">{{ claim.text }}{% for number in claim.citation_numbers %} <a class="citation-link" href="#citation-{{ turn_id }}-{{ number }}" aria-label="Source {{ number }} for this statement">{{ number }}</a>{% endfor %}</p>
             {% endfor %}
             {% if result.partial %}<p class="answer-notice">Some parts of your question could not be answered from the saved records.</p>{% endif %}
+            {% if result.notice %}<p class="answer-notice">{{ result.notice }}</p>{% endif %}
         {% else %}<p>{{ answer|linebreaksbr }}</p>{% endif %}
         {% if show_document_status %}<p><a href="{% url 'documents' %}">Check document status</a></p>{% endif %}
     </div>

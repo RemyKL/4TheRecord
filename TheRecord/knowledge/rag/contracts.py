@@ -51,6 +51,12 @@ class AnswerResult:
     claims: tuple[AnswerClaim, ...] = ()
     citations: tuple[CitationSnapshot, ...] = ()
     partial: bool = False
+    # Question intent that selected the prompt strategy (US8), and its fixed notice.
+    intent: str = ""
+    notice: str = ""
+    # Admin prompt rule that matched, and its fixed response text if it supplied one.
+    rule: str = ""
+    response_text: str = ""
     turn_id: str = field(default_factory=lambda: uuid4().hex)
     generated_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
@@ -66,7 +72,11 @@ class AnswerResult:
             "invalid_response": "I couldn't validate an answer from the service. Please try again.",
         }
         lines = [messages[self.status]] if self.status in messages else []
+        if self.response_text:
+            lines.append(self.response_text)
         lines.extend(claim.text for claim in self.claims)
         if self.partial:
             lines.append("Some parts of your question could not be answered from the saved records.")
+        if self.notice:
+            lines.append(self.notice)
         return "\n".join(lines)

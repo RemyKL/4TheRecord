@@ -138,6 +138,7 @@ main:has(.page-heading) { animation: message-enter 180ms var(--ease); }
 .answer.error { border-color: var(--control); }
 .bubble .answer-claim + .answer-claim, .bubble .answer-notice { margin-top: 10px; }
 .bubble .answer-notice:first-of-type { margin-top: 0; margin-bottom: 8px; }
+.bubble .answer-intent { display: block; margin-bottom: 6px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 
 #question-form, .chat-about { flex: none; }
 .composer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0 10px; padding: 10px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 5px 20px #73341316; transition: box-shadow 200ms var(--ease); }
