@@ -29,12 +29,17 @@ class UsageLogTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["query_count"], 2)
         self.assertEqual(response.context["average_response_time_ms"], 200)
+        self.assertEqual(response.context["p95_response_time_ms"], 275)
+        self.assertEqual(response.context["failure_rate_percent"], 50)
         self.assertEqual(response.context["status_answered"], 1)
         self.assertEqual(response.context["status_unavailable"], 1)
         self.assertEqual(response.context["error_count"], 1)
         self.assertContains(self.client.get("/", follow=True), "Usage logs")
         self.assertContains(response, "Total queries")
         self.assertContains(response, "125 ms")
+        self.assertContains(response, "95th percentile response time")
+        self.assertContains(response, "Failure rate")
+        self.assertContains(response, "50.0%")
         self.assertContains(response, "Answered")
         self.assertContains(response, "<time datetime=")
         self.assertContains(response, "Care profile ID")
@@ -59,3 +64,14 @@ class UsageLogTests(TestCase):
             response = self.client.get(self.url)
             self.assertEqual(response.status_code, 403)
             self.assertNotContains(response, "Usage logs", status_code=403)
+
+    def test_performance_metrics_are_empty_without_recorded_queries(self):
+        self.client.force_login(self.staff)
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.context["p95_response_time_ms"])
+        self.assertIsNone(response.context["failure_rate_percent"])
+        self.assertContains(response, "95th percentile response time")
+        self.assertContains(response, "Failure rate")

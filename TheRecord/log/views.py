@@ -1,3 +1,5 @@
+from math import ceil
+
 from django.db.models import Avg, Count, Q
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
@@ -34,6 +36,15 @@ def index(request):
         {"label": label, "count": summary[f"status_{status}"]}
         for status, label in QueryLog.Status.choices
     ]
+    query_count = summary["query_count"]
+    summary["failure_rate_percent"] = (
+        summary["error_count"] / query_count * 100 if query_count else None
+    )
+    summary["p95_response_time_ms"] = (
+        QueryLog.objects.order_by("response_time_ms")
+        .values_list("response_time_ms", flat=True)[ceil(0.95 * query_count) - 1]
+        if query_count else None
+    )
     entries = QueryLog.objects.all()[:100]
     profile = CareProfile.objects.filter(display_name__regex=r"^\[DEMO\]").order_by("pk").first()
     return render(request, "log/index.html", {
