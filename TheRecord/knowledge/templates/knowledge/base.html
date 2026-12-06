@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}4TheRecord{% endblock %}</title>
     <link rel="icon" type="image/svg+xml" href="{% static 'knowledge/logo.svg' %}">
-    <link rel="stylesheet" href="{% static 'knowledge/chat.css' %}?v=8">
+    <link rel="stylesheet" href="{% static 'knowledge/chat.css' %}?v=10">
     {% block scripts %}{% endblock %}
 </head>
 <body class="{% block page_class %}{% endblock %}">
@@ -19,6 +19,7 @@
             {% if user.is_authenticated and not profile %}<a href="{% url 'home' %}">{% include 'knowledge/icon.html' with icon='chat' only %}Chat</a>{% endif %}
             {% if user.is_authenticated %}<a href="{% url 'documents' %}" {% if request.resolver_match.url_name == 'documents' or request.resolver_match.url_name == 'upload_document' %}aria-current="page"{% endif %}>{% include 'knowledge/icon.html' with icon='documents' only %}Documents</a>{% endif %}
             {% if user.is_authenticated %}<a href="{% url 'caregivers' %}" {% if active_page == 'caregivers' %}aria-current="page"{% endif %}>{% include 'knowledge/icon.html' with icon='caregivers' only %}Caregivers</a>{% endif %}
+            {% if user.is_authenticated and user.is_active and user.is_staff %}<a href="{% url 'knowledge_base_reset' %}" {% if active_page == 'knowledge-base' %}aria-current="page"{% endif %}>{% include 'knowledge/icon.html' with icon='brain' only %}Knowledge base</a>{% endif %}
             {% if user.is_authenticated and user.is_active and user.is_staff %}<a href="{% url 'log.index' %}" {% if active_page == 'logs' %}aria-current="page"{% endif %}>{% include 'knowledge/icon.html' with icon='logs' only %}Usage logs</a>{% endif %}
         </nav>
         <div class="account-nav">

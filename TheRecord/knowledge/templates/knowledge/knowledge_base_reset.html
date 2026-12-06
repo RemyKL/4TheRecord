@@ -1,0 +1,69 @@
+{% extends 'knowledge/base.html' %}
+{% block title %}Knowledge base — 4TheRecord{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <h1>Knowledge base</h1>
+    <p>Manage chatbot search data across all care profiles.</p>
+</header>
+{% for message in messages %}
+    <p class="notice" role="status">{{ message }}</p>
+{% endfor %}
+
+<section class="document-panel" aria-labelledby="knowledge-base-status">
+    <h2 id="knowledge-base-status">Current knowledge base</h2>
+    <p>{{ source_count }} saved documents and {{ chunk_count }} search passages.</p>
+</section>
+
+<section class="document-panel" aria-labelledby="rebuild-heading">
+    <h2 id="rebuild-heading">Rebuild search indexes</h2>
+    <p>Recreate search indexes from the currently saved documents. The documents are kept. Incorrect source content must be replaced separately.</p>
+    <form method="post" action="{% url 'knowledge_base_reset' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="rebuild">
+        <button type="submit">Rebuild all search indexes</button>
+    </form>
+</section>
+
+<section class="document-panel" aria-labelledby="clear-heading">
+    <h2 id="clear-heading">Delete all knowledge-base documents</h2>
+    <p>This permanently deletes all saved documents and their search indexes. Chat will have no knowledge to search until documents are uploaded again.</p>
+    <form class="account-form knowledge-base-delete-form" method="post" action="{% url 'knowledge_base_reset' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="clear">
+        <label for="confirm-clear">Type DELETE to confirm</label>
+        <input id="confirm-clear" name="confirmation" type="text" required autocomplete="off">
+        <button type="submit" class="secondary-button">Delete all documents</button>
+    </form>
+</section>
+
+<section class="document-panel" aria-labelledby="saved-documents-heading">
+    <h2 id="saved-documents-heading">Saved documents</h2>
+    {% if documents %}
+        <ul class="document-list">
+            {% for source in documents %}
+                <li>
+                    <div>
+                        <strong>{{ source.title }}</strong>
+                        <span class="subtle">{{ source.care_profile.display_name }}</span>
+                    </div>
+                    <div class="document-state">
+                        <form class="document-delete-form" method="post" action="{% url 'knowledge_base_delete_document' source.pk %}" onsubmit="return confirm('Delete this document and its search index? This cannot be undone.');">
+                            {% csrf_token %}
+                            <button type="submit" class="secondary-button">Delete</button>
+                        </form>
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+        {% if documents.has_other_pages %}
+            <nav aria-label="Saved document pages">
+                {% if documents.has_previous %}<a href="?page={{ documents.previous_page_number }}">Previous</a>{% endif %}
+                <span>Page {{ documents.number }} of {{ documents.paginator.num_pages }}</span>
+                {% if documents.has_next %}<a href="?page={{ documents.next_page_number }}">Next</a>{% endif %}
+            </nav>
+        {% endif %}
+    {% else %}
+        <p>No saved documents.</p>
+    {% endif %}
+</section>
+{% endblock %}
