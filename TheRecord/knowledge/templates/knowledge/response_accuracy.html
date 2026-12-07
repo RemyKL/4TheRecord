@@ -16,6 +16,13 @@
 </form>
 
 {% if error %}<p class="errornote" role="alert">{{ error }}{% if result.answer.reason_code %} ({{ result.answer.reason_code }}){% endif %}</p>{% endif %}
+{% if worker_diagnostics %}
+<details>
+  <summary>Worker diagnostics</summary>
+  <p>Executable: <code>{{ worker_diagnostics.executable }}</code></p>
+  <p>Report error: <code>{{ worker_diagnostics.error }}</code>{% if worker_diagnostics.errno %} (errno {{ worker_diagnostics.errno }}){% endif %}</p>
+</details>
+{% endif %}
 
 {% if result %}
 <section aria-labelledby="result-heading">

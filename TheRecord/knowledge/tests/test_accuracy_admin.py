@@ -82,11 +82,13 @@ class AccuracyAdminTests(TestCase):
 
         run.return_value = CompletedProcess([], 2, stderr=b"worker startup failed: test-key")
         self.client.force_login(self.staff)
-        with self.assertLogs("knowledge.accuracy_admin", level="WARNING") as logs:
+        with self.assertLogs("django.4therecord.accuracy", level="WARNING") as logs:
             response = self.client.post(self.url, {"case": "regression:appointment-location"})
 
         self.assertContains(response, "The evaluation worker exited with code 2 without producing a report.")
         self.assertNotContains(response, "worker startup failed")
+        self.assertContains(response, "Worker diagnostics")
+        self.assertNotContains(response, "test-key")
         self.assertIn("exit=2", logs.output[0])
         self.assertIn("worker startup failed", logs.output[0])
         self.assertNotIn("test-key", logs.output[0])

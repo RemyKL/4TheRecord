@@ -14,7 +14,7 @@ from django.views.decorators.http import require_http_methods
 from .evaluation.runner import load_cases
 from .management.commands.evaluate_rag import run_isolated
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("django.4therecord.accuracy")
 
 
 class AccuracyCaseForm(forms.Form):
@@ -77,4 +77,9 @@ def response_accuracy(request):
                 else:
                     message = f"The server could not {stage}."
                 context["error"] = f"{message} Check the server error log for details."
+                context["worker_diagnostics"] = {
+                    "executable": Path(sys.executable).name or "Unavailable",
+                    "error": type(exc).__name__,
+                    "errno": getattr(exc, "errno", None),
+                }
     return render(request, "knowledge/response_accuracy.html", context)

@@ -19,6 +19,19 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR.parent / ".env", override=False)
 
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"accuracy_stderr": {"class": "logging.StreamHandler"}},
+    "loggers": {
+        "django.4therecord.accuracy": {
+            "handlers": ["accuracy_stderr"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+    },
+}
+
 DOCUMENT_INDEXING_MODE = os.environ.get("DOCUMENT_INDEXING_MODE", "inline").strip() or "inline"
 if DOCUMENT_INDEXING_MODE not in {"inline", "queued"}:
     raise ImproperlyConfigured("DOCUMENT_INDEXING_MODE must be inline or queued")
