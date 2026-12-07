@@ -75,3 +75,18 @@ class AccuracyAdminTests(TestCase):
         response = self.client.post(self.url, {"case": "regression:appointment-location"})
         self.assertContains(response, "The evaluation timed out.")
         self.assertNotContains(response, "Answer failed")
+
+    @patch("knowledge.accuracy_admin.run_isolated")
+    def test_missing_report_logs_worker_failure_without_exposing_api_key(self, run):
+        from subprocess import CompletedProcess
+
+        run.return_value = CompletedProcess([], 2, stderr=b"worker startup failed: test-key")
+        self.client.force_login(self.staff)
+        with self.assertLogs("knowledge.accuracy_admin", level="WARNING") as logs:
+            response = self.client.post(self.url, {"case": "regression:appointment-location"})
+
+        self.assertContains(response, "The evaluation worker exited with code 2 without producing a report.")
+        self.assertNotContains(response, "worker startup failed")
+        self.assertIn("exit=2", logs.output[0])
+        self.assertIn("worker startup failed", logs.output[0])
+        self.assertNotIn("test-key", logs.output[0])

@@ -1,4 +1,6 @@
 import json
+import logging
+import sys
 import tempfile
 from pathlib import Path
 from subprocess import TimeoutExpired
@@ -11,6 +13,8 @@ from django.views.decorators.http import require_http_methods
 
 from .evaluation.runner import load_cases
 from .management.commands.evaluate_rag import run_isolated
+
+logger = logging.getLogger(__name__)
 
 
 class AccuracyCaseForm(forms.Form):
@@ -41,11 +45,15 @@ def response_accuracy(request):
         if not settings.GEMINI_API_KEY:
             context["error"] = "Gemini is not configured. Set GEMINI_API_KEY on the server."
         else:
+            worker = None
+            stage = "prepare temporary evaluation files"
             try:
                 with tempfile.TemporaryDirectory(prefix="4therecord-accuracy-report-") as directory:
                     path = Path(directory) / "report.json"
-                    run_isolated(path, suite=suite, case_ids=(case_id,), live=True,
-                                 timeout=25, capture_output=True)
+                    stage = "start the evaluation worker"
+                    worker = run_isolated(path, suite=suite, case_ids=(case_id,), live=True,
+                                          timeout=25, capture_output=True)
+                    stage = "read the evaluation report"
                     report = json.loads(path.read_text())
                 result, = report["results"]
                 context["result"] = result
@@ -54,7 +62,19 @@ def response_accuracy(request):
                 }:
                     context["error"] = "The answer could not be evaluated."
             except TimeoutExpired:
+                logger.warning("Accuracy evaluation timed out for %s (executable=%s)", key, sys.executable)
                 context["error"] = "The evaluation timed out. Try again."
-            except (OSError, ValueError):
-                context["error"] = "The evaluation could not complete. Check the server's Gemini access and try again."
+            except (OSError, ValueError) as exc:
+                stderr = (worker.stderr or b"").decode("utf-8", errors="replace") if worker else ""
+                stderr = stderr.replace(settings.GEMINI_API_KEY, "[redacted]").strip()
+                logger.warning(
+                    "Accuracy evaluation failed for %s (executable=%s, exit=%s, error=%s, errno=%s, stderr=%r)",
+                    key, sys.executable, worker.returncode if worker else None,
+                    type(exc).__name__, getattr(exc, "errno", None), stderr[-1500:],
+                )
+                if worker is not None and isinstance(exc, FileNotFoundError):
+                    message = f"The evaluation worker exited with code {worker.returncode} without producing a report."
+                else:
+                    message = f"The server could not {stage}."
+                context["error"] = f"{message} Check the server error log for details."
     return render(request, "knowledge/response_accuracy.html", context)
