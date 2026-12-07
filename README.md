@@ -126,8 +126,52 @@ existing uploader. The CLI is a trusted developer tool, not an end-user access c
 
 `knowledge.rag.service.answer_question(profile_id, question)` returns an immutable
 `AnswerResult`. Web callers must authorize the selected profile before calling it.
-`knowledge.rag.prompts.build_prompt` is the extension point for Vedant's US8 prompt
-selection; this implementation uses one static grounding policy.
+`knowledge.rag.prompts.build_prompt` selects the prompt per question at runtime (US8,
+below).
+
+### US8: intent-based prompt selection
+
+Each question is classified when it is asked (`knowledge/rag/intents.py`), and
+`build_prompt` assembles that intent's prompt: the shared grounding/safety policy, the
+intent's instructions, output rules filled with its limits, a structured-output schema
+sized for it, and a generation temperature. The same schema validates the answer.
+
+| Intent | Example | Behavior |
+| --- | --- | --- |
+| `factual` (fallback) | When is Margaret's follow-up? | Only the requested facts; up to 3 claims. |
+| `summary` | What do you know about Margaret? | Distinct care-relevant facts; up to 5 claims. |
+| `explanation` | Why does Margaret see Dr. Rowan? | Only reasons the records state; up to 4 claims of 320 characters; `partial` if no reason is recorded. |
+| `draft_message` (creative) | Write a reminder for Margaret about her follow-up | Warm, message-style sentences, each still cited; up to 4 claims; temperature 0.6. |
+| `care_advice` | Should I give Margaret another tablet? | Never recommends; reports relevant recorded instructions; the app adds a fixed medical-advice notice. |
+
+Classification is deterministic regular-expression matching: no extra Gemini request,
+and the same question always picks the same strategy. Strategies are checked in priority
+order (advice, draft, summary, explanation), and the first match wins. To add or tune a
+behavior, edit `STRATEGIES`; `test_intents.py` lists the expected classifications and
+checks that every US3/US9 evaluation question still uses the factual prompt. The intent
+appears in `AnswerResult.intent`, in `ask_knowledge` JSON, and as a label on chat
+answers. Temperature applies to Gemini 2.x only; Gemini 3 models keep their default.
+Every intent still requires cited quotes, so "creative" answers rephrase recorded facts
+but never add unsupported sentences.
+
+**Admin prompt rules.** Admins customize behavior on the website at **Admin → Prompt
+rules** (`/admin/knowledge/promptrule/`), without code changes. A rule matches questions
+that contain a phrase, equal a phrase, or match a regular expression. Matching ignores
+capitalization, extra spaces and end punctuation. A rule can apply to every care profile
+or to one. Rules are checked before the built-in question types, lowest priority number
+first, and the first enabled match wins. Each rule does one of two things:
+
+- **Fixed response:** shows the admin's text exactly as written, with no retrieval or
+  Gemini call. It is not checked against the records, so use it for app or facility
+  information, not care facts.
+- **Custom instructions:** adds the admin's text to the prompt, optionally on top of a
+  chosen question type. Answers must still cite the records; the grounding policy
+  overrides any instruction that conflicts with it.
+
+The list page has a **Test a question** box that shows which rule would match, and each
+rule records its match count and last match time. The matched rule's name appears in
+`AnswerResult.rule` and in `ask_knowledge` JSON; fixed responses carry the label "Saved
+response" in the chat.
 
 - Canonical text stays in `KnowledgeSource`; `KnowledgeChunk` stores derived text/embeddings.
 - Indexing uses at most 1,100 characters per passage, with up to 120 characters
@@ -207,7 +251,7 @@ how to inspect a failed case, and the class demo questions.
   those sources through existing models. New uploads are indexed inline by default.
 - Dhruv supplies end-user profile authorization and selection. No new public endpoint
   bypasses that dependency. The existing uploader still has its original access behavior.
-- Vedant handles deployment and later dynamic prompt selection. The Django host
+- Vedant handles deployment and dynamic prompt selection (US8). The Django host
   needs outbound access to Gemini for indexing, retrieval, and generation.
 - The approved UI direction is the Conversation retro mockup; colors/type remain to refine.
 - This repository still pins Django 5.0, an unsupported release, with development-only

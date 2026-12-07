@@ -1,0 +1,11 @@
+{% extends "admin/change_list.html" %}
+
+{% block object-tools %}
+<form method="get" style="margin: 0 0 16px;">
+    <label for="test-question"><strong>Test a question:</strong></label>
+    <input id="test-question" name="test_question" type="search" size="50" maxlength="2000"
+           value="{{ test_question }}" placeholder="e.g. What are visiting hours?">
+    <input type="submit" value="Check which rule matches">
+</form>
+{{ block.super }}
+{% endblock %}

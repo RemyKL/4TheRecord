@@ -34,11 +34,11 @@ def has_valid_index(source, embedder):
 def index_status(source):
     if not source.content.strip():
         return "No searchable text"
+    if source.index_due_at is not None:
+        return PROCESSING if settings.DOCUMENT_INDEXING_MODE == "queued" else UNQUEUED
     index_format = SimpleNamespace(signature=embedding.INDEX_SIGNATURE, dimension=embedding.DIMENSION)
     if has_valid_index(source, index_format):
         return READY
-    if source.index_due_at is not None:
-        return PROCESSING if settings.DOCUMENT_INDEXING_MODE == "queued" else UNQUEUED
     return FAILED if source.index_attempts >= MAX_ATTEMPTS else UNQUEUED
 
 
@@ -71,7 +71,7 @@ def process_next_index(embedder):
     attempt = candidate["index_attempts"] + 1
     active_claim = KnowledgeSource.objects.filter(pk=source_id, index_due_at=lease_deadline)
     try:
-        index_source(source_id, embedder, lease_deadline=lease_deadline)
+        index_source(source_id, embedder, lease_deadline=lease_deadline, force=True)
     except KnowledgeSource.DoesNotExist:
         return True
     except RAGError as exc:

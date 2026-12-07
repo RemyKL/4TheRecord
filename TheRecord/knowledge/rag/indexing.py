@@ -90,10 +90,10 @@ def replace_index(current, source_id, metadata, passages):
     return len(passages)
 
 
-def index_source(source_id, embedder, *, lease_deadline=None):
+def index_source(source_id, embedder, *, lease_deadline=None, force=False):
     source = KnowledgeSource.objects.get(pk=source_id)
-    existing = list(source.chunks.all())
-    if source.content.strip():
+    if source.content.strip() and not force:
+        existing = list(source.chunks.all())
         try:
             validate_index(source, existing, embedder)
             return len(existing)
