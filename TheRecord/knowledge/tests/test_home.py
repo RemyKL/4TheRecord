@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
-from accounts.models import CaregiverAccess
+from accounts.models import Account, CaregiverAccess
 from knowledge.models import CareProfile
 
 
@@ -58,6 +58,7 @@ class HomeTests(TestCase):
     def test_shared_profile_is_a_default_only_when_unambiguous(self):
         user_model = get_user_model()
         caregiver = user_model.objects.create_user('caregiver')
+        Account.objects.create(user=caregiver, account_type=Account.CAREGIVER)
         self.client.force_login(caregiver)
         for index in range(2):
             owner = user_model.objects.create_user(f'owner-{index}')
@@ -65,7 +66,12 @@ class HomeTests(TestCase):
             CaregiverAccess.objects.create(care_profile=profile, caregiver=caregiver)
             if index == 0:
                 self.assertRedirects(self.client.get('/'), f'/care-profiles/{profile.pk}/chat/')
-        self.assertRedirects(self.client.get('/'), '/accounts/caregivers/')
+        # With two, Home lists both so the caregiver chooses (US14).
+        response = self.client.get('/')
+        self.assertContains(response, 'Shared record 0')
+        self.assertContains(response, 'Shared record 1')
+        # The chat opened while only one was shared stays selected.
+        self.assertContains(response, 'Patient: <strong>Shared record 0</strong>', html=False)
 
     def test_large_valid_profile_id_and_out_of_range_configuration(self):
         maximum = CareProfile.objects.create(pk=9223372036854775807, display_name='[DEMO] Large ID')

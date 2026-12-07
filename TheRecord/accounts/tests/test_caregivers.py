@@ -4,12 +4,12 @@ from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 
-from accounts.models import CaregiverAccess
+from accounts.models import Account, CaregiverAccess
 from knowledge.models import CareProfile, KnowledgeSource
 from knowledge.rag.contracts import AnswerClaim, AnswerResult
 from knowledge.tests.test_uploads import synthetic_pdf
 
-from .test_accounts import register
+from .test_accounts import register, register_caregiver
 
 
 def pdf(name="visit.pdf"):
@@ -25,7 +25,7 @@ class CaregiverFlowTests(TestCase):
         self.caregiver = Client()
         self.stranger = Client()
         register(self.owner, "rosa", "Rosa Synthetic")
-        register(self.caregiver, "carl", "Carl Synthetic")
+        register_caregiver(self.caregiver, "carl")
         register(self.stranger, "sam", "Sam Synthetic")
         self.profile = CareProfile.objects.get(owner__username="rosa")
         self.chat_url = f"/care-profiles/{self.profile.pk}/chat/"
@@ -47,10 +47,10 @@ class CaregiverFlowTests(TestCase):
         self.assertContains(page, "carl can now use your care profile.")
         self.assertContains(page, "Remove access for carl")
 
-        # Caregiver sees the shared profile and can chat about it.
-        shared = self.caregiver.get("/accounts/caregivers/")
+        # With one shared profile, the caregiver's Home opens it, and they can chat about it.
+        shared = self.caregiver.get("/", follow=True)
+        self.assertEqual(shared.redirect_chain, [(self.chat_url, 302)])
         self.assertContains(shared, "Rosa Synthetic")
-        self.assertContains(shared, self.chat_url)
         self.assertContains(self.caregiver.get(self.chat_url), "Rosa Synthetic")
         response = self.caregiver.post(self.chat_url, {"question": "When is the visit?"},
                                        HTTP_X_RECORD_FRAGMENT="turn")
@@ -61,7 +61,7 @@ class CaregiverFlowTests(TestCase):
         # Caregiver can upload to the shared profile and preview the upload.
         documents = self.caregiver.get("/documents/")
         self.assertContains(documents, "Rosa Synthetic")
-        self.assertContains(documents, "Carl Synthetic")
+        self.assertEqual(list(documents.context["form"].fields["care_profile"].queryset), [self.profile])
         response = self.caregiver.post("/upload/", {"care_profile": self.profile.pk, "document": pdf()})
         self.assertRedirects(response, "/documents/", fetch_redirect_response=False)
         source = KnowledgeSource.objects.get(care_profile=self.profile)
@@ -99,7 +99,8 @@ class CaregiverFlowTests(TestCase):
         response = self.caregiver.post("/upload/", {"care_profile": self.profile.pk, "document": pdf()})
         self.assertEqual(response.status_code, 400)
         self.assertEqual(self.profile.sources.count(), 1)
-        self.assertNotContains(self.caregiver.get("/accounts/caregivers/"), "Rosa Synthetic")
+        self.assertContains(self.caregiver.get("/documents/"), "No one has shared a care profile with you")
+        self.assertNotContains(self.caregiver.get("/"), "Rosa Synthetic")
 
         # The owner's own chatbot and records are untouched.
         service.return_value = AnswerResult("answered", claims=(AnswerClaim("Still here.", ()),))
@@ -112,13 +113,16 @@ class CaregiverFlowTests(TestCase):
         sam = CareProfile.objects.get(owner__username="sam")
         self.assertEqual(self.caregiver.get(f"/care-profiles/{sam.pk}/chat/").status_code, 403)
         self.assertEqual(self.stranger.get(self.chat_url).status_code, 403)
-        self.assertNotContains(self.stranger.get("/accounts/caregivers/"), "Rosa Synthetic")
+        self.assertNotContains(self.stranger.get("/", follow=True), "Rosa Synthetic")
 
     def test_grant_validation(self):
         get_user_model().objects.create_user("inactive", password="x", is_active=False)
+        get_user_model().objects.create_user("staffless")  # created outside signup: no account type
         for username, error in [("nobody", "No registered user has that username"),
                                 ("inactive", "No registered user has that username"),
                                 ("rosa", "your own account"),
+                                ("sam", "sam isn&#x27;t a caregiver account"),
+                                ("staffless", "staffless isn&#x27;t a caregiver account"),
                                 ("", "This field is required")]:
             response = self.grant(username)
             self.assertEqual(response.status_code, 400)
@@ -141,10 +145,14 @@ class CaregiverFlowTests(TestCase):
 
     def test_caregiver_cannot_manage_owners_profile(self):
         self.grant()
-        # A caregiver's grant applies to the caregiver's own profile, never the shared one.
-        self.caregiver.post("/accounts/caregivers/", {"username": "sam"})
+        # Caregivers can't grant anyone access, not even to a profile shared with them.
+        response = self.caregiver.post("/accounts/caregivers/", {"username": "sam"})
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(CaregiverAccess.objects.count(), 1)
         self.assertEqual(self.stranger.get(self.chat_url).status_code, 403)
-        self.assertNotContains(self.caregiver.get("/accounts/caregivers/"), "Remove access for carl")
+        self.assertRedirects(self.caregiver.get("/accounts/caregivers/"), "/", fetch_redirect_response=False)
+        access = CaregiverAccess.objects.get()
+        self.assertEqual(self.caregiver.post(f"/accounts/caregivers/{access.pk}/revoke/").status_code, 404)
 
     def test_users_without_profile_cannot_grant(self):
         staff = Client()
@@ -165,7 +173,6 @@ class CaregiverFlowTests(TestCase):
         carl.is_active = False
         carl.save()
         self.assertEqual(self.caregiver.get(self.chat_url).status_code, 403)
-        CareProfile.objects.filter(owner=carl).update(owner=None)
         carl.delete()
         self.assertFalse(CaregiverAccess.objects.exists())
 
@@ -188,6 +195,7 @@ class StaffBypassTests(TestCase):
         self.owned = CareProfile.objects.get(owner__username="rosa")
         self.demo = CareProfile.objects.create(display_name="[DEMO] Example")
         self.staff_user = get_user_model().objects.create_user("staff", is_staff=True, is_superuser=True)
+        Account.objects.create(user=self.staff_user, account_type=Account.CAREGIVER)
         self.staff = Client()
         self.staff.force_login(self.staff_user)
 

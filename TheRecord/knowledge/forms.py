@@ -19,12 +19,31 @@ class DocumentUploadForm(forms.Form):
         help_text="Text-based PDF only. Maximum 10 MB and 50 pages.",
     )
 
-    def __init__(self, *args, user, **kwargs):
+    def __init__(self, *args, user, selection=None, **kwargs):
+        """``selection`` (a caregiver's ``Selection``) limits uploads to the selected patient."""
         super().__init__(*args, **kwargs)
         profiles = accessible_profiles(user).order_by("display_name", "pk")
+        if selection is not None:
+            selected = selection.profile
+            profiles = profiles.filter(pk=selected.pk) if selected else profiles.none()
+            field = self.fields["care_profile"]
+            field.empty_label = None
+            # No dropdown: the page names the selected patient and the server checks it.
+            field.widget = forms.HiddenInput()
+            field.error_messages["invalid_choice"] = (
+                "Uploads go to the selected patient, and that changed or is no longer shared with you. "
+                "Check the patient shown above and upload again."
+            )
         self.fields["care_profile"].queryset = profiles
         if profiles.count() == 1:
             self.fields["care_profile"].initial = profiles.get()
+
+    def clean(self):
+        cleaned = super().clean()
+        if isinstance(self.fields["care_profile"].widget, forms.HiddenInput) and "care_profile" in self._errors:
+            # Show a hidden field's error as a form message, not "(Hidden field care_profile) …".
+            self.add_error(None, list(self._errors.pop("care_profile")))
+        return cleaned
 
     def clean_document(self):
         document = self.cleaned_data["document"]

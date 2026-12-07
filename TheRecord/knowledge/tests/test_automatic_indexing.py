@@ -7,7 +7,7 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from accounts.models import CaregiverAccess
+from accounts.models import Account, CaregiverAccess
 from knowledge.models import CareProfile, KnowledgeSource
 from knowledge.rag.errors import RAGError
 from knowledge.rag.indexing import index_source
@@ -84,6 +84,7 @@ class AutomaticIndexingTests(TestCase):
         self.assertContains(self.client.get("/documents/"), "Indexing failed")
         path = f"/documents/{source.pk}/retry-index/"
         outsider = get_user_model().objects.create_user("outsider")
+        Account.objects.create(user=outsider, account_type=Account.CAREGIVER)
         self.client.force_login(outsider)
         self.assertEqual(self.client.post(path).status_code, 404)
         CaregiverAccess.objects.create(care_profile=self.profile, caregiver=outsider)

@@ -106,7 +106,7 @@ def knowledge_base_reset(request):
         "documents": Paginator(
             KnowledgeSource.objects.select_related("care_profile").order_by("pk"), 25,
         ).get_page(request.GET.get("page")),
-        "profile": nav_profile(request.user),
+        "profile": nav_profile(request),
         "active_page": "knowledge-base",
         "can_chat": True,
     })

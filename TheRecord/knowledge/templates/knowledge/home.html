@@ -3,12 +3,34 @@
 <section class="home-intro">
     <div class="home-copy">
         <h1>Care records</h1>
-        {% if can_chat %}
+        {% if care_selection %}
+            <h2 class="home-profile">Shared with you</h2>
+            {% if shared %}
+            <p class="subtle">Choose a patient to work with. Chat and documents show only the patient you choose.</p>
+            <ul class="caregiver-list patient-list">
+                {% for item in shared %}
+                <li><div><span class="caregiver-name">{{ item.display_name }}</span>
+                    {% if item.pk == care_selection.profile.pk %}<span class="subtle">Selected patient</span>{% endif %}</div>
+                    <div class="patient-actions">
+                        <a href="{% url 'profile_chat' item.pk %}">Ask a question<span class="visually-hidden"> about {{ item.display_name }}</span></a>
+                        <form method="post" action="{% url 'select_profile' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="profile" value="{{ item.pk }}">
+                            <input type="hidden" name="next" value="{% url 'documents' %}">
+                            <button type="submit" class="secondary-button">Documents<span class="visually-hidden"> for {{ item.display_name }}</span></button>
+                        </form>
+                    </div></li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p>No one has shared a care profile with you yet. Give your username, <strong>{{ user.username }}</strong>, to the patient so they can add you.</p>
+            {% endif %}
+        {% elif can_chat %}
             <p>No demo profile is available. Ask an administrator to prepare the demo records.</p>
         {% else %}
             <p>Your account doesn't have a care profile yet.</p>
         {% endif %}
-        <a class="button" href="{% url 'caregivers' %}">View caregiver access</a>
+        {% if not care_selection %}<a class="button" href="{% url 'caregivers' %}">View caregiver access</a>{% endif %}
     </div>
 </section>
 {% endblock %}

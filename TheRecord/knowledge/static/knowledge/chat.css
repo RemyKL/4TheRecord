@@ -236,3 +236,15 @@ html.sources-panel-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, :is(.chat-about, .passage-context)::details-content { animation: none !important; transition: none !important; }
 }
+
+/* US14: a caregiver's selected patient, at the top of every page. */
+.patient-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 auto 20px; padding: 6px 8px 6px 14px; width: fit-content; max-width: 100%; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 14px; }
+.chat-page .patient-bar { margin-bottom: 8px; }
+.patient-bar .patient-change { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px; color: var(--accent-hover); }
+.patient-bar .patient-change:hover { background: var(--wash); }
+.patient-current { margin: 0; color: var(--muted); }
+.patient-current strong { color: var(--ink); }
+.patient-bar:has(.patient-notice) { border-radius: var(--radius); }
+.patient-notice { flex-basis: 100%; margin: 0; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 9px; background: var(--wash); color: var(--ink); }
+.patient-list .patient-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.patient-list .patient-actions form { margin: 0; }

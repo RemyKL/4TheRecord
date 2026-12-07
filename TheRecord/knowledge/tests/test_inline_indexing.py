@@ -22,7 +22,7 @@ class InlineIndexingTests(TestCase):
             "password1": "Synthetic!Grading-4762",
             "password2": "Synthetic!Grading-4762",
         }
-        self.assertEqual(self.client.post("/accounts/register/", credentials).status_code, 302)
+        self.assertEqual(self.client.post("/accounts/register/patient/", credentials).status_code, 302)
         self.profile = CareProfile.objects.get(owner__username="grader")
         self.embedder = FakeEmbedder()
         self.embedder.signature = "test-inline-format"
