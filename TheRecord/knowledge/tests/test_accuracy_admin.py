@@ -1,8 +1,12 @@
+import sys
+from pathlib import Path
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
+
+from knowledge.management.commands.evaluate_rag import run_isolated
 
 
 @override_settings(GEMINI_API_KEY="test-key")
@@ -13,6 +17,13 @@ class AccuracyAdminTests(TestCase):
         self.member = users.create_user("member")
         self.staff = users.create_user("staff", is_staff=True)
         self.superuser = users.create_superuser("superuser")
+
+    @patch("knowledge.management.commands.evaluate_rag.subprocess.run")
+    def test_worker_uses_virtualenv_python_under_uwsgi(self, run):
+        with patch.object(sys, "executable", "/usr/local/bin/uwsgi"):
+            run_isolated(Path("report.json"), suite="regression", case_ids=(), live=True)
+
+        self.assertEqual(run.call_args.args[0][0], str(Path(sys.prefix) / "bin" / "python"))
 
     @patch("knowledge.accuracy_admin.run_isolated")
     def test_regular_users_cannot_run_cases(self, run):

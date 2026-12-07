@@ -38,6 +38,7 @@ if DOCUMENT_INDEXING_MODE not in {"inline", "queued"}:
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+RAG_EVALUATION_PYTHON = os.environ.get("RAG_EVALUATION_PYTHON", "").strip()
 
 
 # Quick-start development settings - unsuitable for production

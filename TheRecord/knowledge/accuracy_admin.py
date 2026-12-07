@@ -1,6 +1,5 @@
 import json
 import logging
-import sys
 import tempfile
 from pathlib import Path
 from subprocess import TimeoutExpired
@@ -12,7 +11,7 @@ from django.shortcuts import render
 from django.views.decorators.http import require_http_methods
 
 from .evaluation.runner import load_cases
-from .management.commands.evaluate_rag import run_isolated
+from .management.commands.evaluate_rag import evaluation_python, run_isolated
 
 logger = logging.getLogger("django.4therecord.accuracy")
 
@@ -62,14 +61,14 @@ def response_accuracy(request):
                 }:
                     context["error"] = "The answer could not be evaluated."
             except TimeoutExpired:
-                logger.warning("Accuracy evaluation timed out for %s (executable=%s)", key, sys.executable)
+                logger.warning("Accuracy evaluation timed out for %s (executable=%s)", key, evaluation_python())
                 context["error"] = "The evaluation timed out. Try again."
             except (OSError, ValueError) as exc:
                 stderr = (worker.stderr or b"").decode("utf-8", errors="replace") if worker else ""
                 stderr = stderr.replace(settings.GEMINI_API_KEY, "[redacted]").strip()
                 logger.warning(
                     "Accuracy evaluation failed for %s (executable=%s, exit=%s, error=%s, errno=%s, stderr=%r)",
-                    key, sys.executable, worker.returncode if worker else None,
+                    key, evaluation_python(), worker.returncode if worker else None,
                     type(exc).__name__, getattr(exc, "errno", None), stderr[-1500:],
                 )
                 if worker is not None and isinstance(exc, FileNotFoundError):
@@ -78,7 +77,7 @@ def response_accuracy(request):
                     message = f"The server could not {stage}."
                 context["error"] = f"{message} Check the server error log for details."
                 context["worker_diagnostics"] = {
-                    "executable": Path(sys.executable).name or "Unavailable",
+                    "executable": Path(evaluation_python()).name or "Unavailable",
                     "error": type(exc).__name__,
                     "errno": getattr(exc, "errno", None),
                 }

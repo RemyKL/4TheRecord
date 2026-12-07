@@ -18,11 +18,20 @@ from knowledge.rag.embedding import get_embedder, INDEX_SIGNATURE, MODEL_ID
 from knowledge.rag.errors import RAGError
 
 
+def evaluation_python():
+    if settings.RAG_EVALUATION_PYTHON:
+        return settings.RAG_EVALUATION_PYTHON
+    if Path(sys.executable).name.startswith("uwsgi"):
+        # Embedded Python reports the web server binary as sys.executable.
+        return str(Path(sys.prefix) / "bin" / "python")
+    return sys.executable
+
+
 def run_isolated(report_path, *, suite, case_ids, live, delay=13, timeout=None, capture_output=False):
     # The worker uses a fresh database and receives only synthetic fixtures.
     with tempfile.TemporaryDirectory(prefix="4therecord-eval-") as directory:
         env = {**os.environ, "RAG_EVALUATION_DB": str(Path(directory) / "evaluation.sqlite3")}
-        command = [sys.executable, str(settings.BASE_DIR / "manage.py"), "evaluate_rag",
+        command = [evaluation_python(), str(settings.BASE_DIR / "manage.py"), "evaluate_rag",
                    "--isolated-worker", "--suite", suite, "--delay", str(delay), "--report", str(report_path)]
         if live:
             command.append("--live")
